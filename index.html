@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="2d057a8cb79f"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json',319],['data/buildings.json',123],['data/ground.json',403],['data/city.json',587],['data/trees.json',89]];
+const LD=[['data/status.json?v=3a3a0692df',319],['data/buildings.json?v=cb49979195',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=af2ca7577e',587],['data/trees.json?v=6d3c1bc447',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -295,10 +295,27 @@ async function load(u){
   const rd=r.body.getReader(), ch=[]; for(;;){const {done,value}=await rd.read(); if(done) break; ch.push(value); got+=value.length; $('#loadp').value=Math.min(got/tot,1);}
   return JSON.parse(await new Blob(ch).text());
 }
+/* ── 新版檢查（只有公開版有 site-version）：開頁、切回頁面時看有沒有新版，有就換上 ── */
+const VER=$('meta[name="site-version"]')?.content; let verBusy=false, verAt=0;
+const keep={get:k=>{try{return sessionStorage.getItem(k);}catch{return null;}},set:(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}}};
+async function freshen(){
+  if(!VER||verBusy||document.hidden||Date.now()-verAt<5000) return; verBusy=true; verAt=Date.now();
+  try{
+    const v=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v; if(!v||v===VER) return;
+    const page=await (await fetch(location.pathname,{cache:'reload'})).text(), ready=page.includes(`content="${v}"`);
+    if(!ready&&keep.get('ver')===v) return;   // 試過一次還拿到舊頁，下次切回來再試，避免一直重新載入
+    keep.set('ver',v); keep.set('view',JSON.stringify([tab,camp]));
+    ready?location.reload():location.replace(location.pathname+'?r='+v+location.hash);
+  }catch(e){ console.warn('沒有檢查到新版',e); }finally{ verBusy=false; }
+}
+if(VER){
+  if(location.search.startsWith('?r=')) history.replaceState(null,'',location.pathname+location.hash);
+  document.addEventListener('visibilitychange',freshen); addEventListener('pageshow',e=>e.persisted&&freshen()); addEventListener('focus',freshen); addEventListener('online',freshen); freshen();
+}
 let map=null;
 boot().catch(e=>{console.error(e); $('#loadt').textContent='資料沒有載入成功，請重新整理頁面。'; $('#loadp').hidden=true;});
 async function boot(){
-  const three=import('./three.module.min.js').catch(e=>{console.error(e);return null;});
+  const three=import('./three.module.min.js?v=08fd7545d1').catch(e=>{console.error(e);return null;});
   const parts=LD.map(l=>load(l[0]));
   [S,B]=await Promise.all(parts.slice(0,2));
   for(const b of B){ b.st=norm(b.s); byId.set(b.id,b); }
@@ -309,7 +326,7 @@ async function boot(){
   for(const z of S.zones) zoneById.set(z.id,z);
   TMAX=T=di(S.actors.at(-1)[0]);
   const [d,h]=S.asof.split(' '); $('#asof').textContent=`資料整理到 ${+d.slice(5,7)}/${+d.slice(8)} ${h}`;
-  timeline(); layout(); showTab('b');
+  timeline(); layout(); let view; try{ view=JSON.parse(keep.get('view')); sessionStorage.removeItem('view'); }catch{} if(view?.[1] in CP) camp=view[1]; showTab('brzmt'.includes(view?.[0]||'-')?view[0]:'b');
   const [ground,city,trees]=await Promise.all(parts.slice(2)); const THREE=await three;
   if(THREE) try{ map=makeMap(THREE,Object.fromEntries(ground),city,trees); }catch(e){ console.error(e); }
   if(!map){ $('#loadt').textContent='這台裝置畫不出立體地圖，左邊的清單和詳細資料仍然可以使用。'; $('#loadp').hidden=true; $('#tools').hidden=true; }
@@ -458,8 +475,8 @@ function sprite(L,sh,src,t,w){ const cols=sh.cols; return el('div',{class:'sprit
   el('i',{style:`aspect-ratio:${sh.w}/${sh.h};background-image:url(${src});background-size:${cols*100}% ${sh.rows*100}%;background-position:${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(sh.rows-1)*100}%`}),o.n))); }
 function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)];
   if(id==='car') L.push(el('div',{class:'cars'},S.cars.map((c,i)=>el('button',{onclick:()=>big(S.cars.map(x=>[x.f[0],x.n,`改自 ${x.id}。${x.d}`]),i)},el('i',{style:`background-image:url(${c.f[0]})`}),el('b',{},c.n),el('span',{},c.d)))));
-  if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。學校登記已伐除或重複的 ${fmt(S.treecut[0]+S.treecut[1])} 棵已從地圖拿掉，其中 ${fmt(S.treecut[0])} 棵還種在主關卡裡，晚上一起清掉。`),el('p',{class:'note',style:'margin-top:8px'},'樹木資料來源：台大校園樹木地圖，著作權屬台大'),sprite(S.trees,S.treeSheet,'img/trees.jpg',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
-  if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
+  if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。學校登記已伐除或重複的 ${fmt(S.treecut[0]+S.treecut[1])} 棵已從地圖拿掉，其中 ${fmt(S.treecut[0])} 棵還種在主關卡裡，晚上一起清掉。`),el('p',{class:'note',style:'margin-top:8px'},'樹木資料來源：台大校園樹木地圖，著作權屬台大'),sprite(S.trees,S.treeSheet,'img/trees.jpg?v=41a071938c',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
+  if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg?v=a00201d794',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
   if(id==='perf') L.push(fps());
   $('#dbody').replaceChildren(...L); }
 let planted=[0,0];
