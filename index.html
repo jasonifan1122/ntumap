@@ -263,7 +263,7 @@ const D=s=>s?`${+s.slice(0,2)}/${+s.slice(2)}`:'';
 const DAY0=Date.UTC(2026,9,1), di=s=>Math.round((Date.UTC(2026,+s.slice(0,2)-1,+s.slice(2))-DAY0)/864e5), ds=i=>{const d=new Date(DAY0+i*864e5);return String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');};
 
 /* ── 狀態 ── */
-const ST={done:['已進 UE，精修過','s-done'],built:['已進 UE，未精修','s-built'],export:['已匯出，等著進 UE','s-export'],wip:['製作中','s-wip'],none:['還沒開始','s-none']};
+const ST={done:['已進 UE，精修過','s-done'],built:['已進 UE，未精修','s-built'],export:['做好了，等著進 UE','s-export'],wip:['製作中','s-wip'],none:['還沒開始','s-none']};
 const SK=Object.keys(ST);
 const ZS={house:['export','成品做好，等著進 UE'],mass:['wip','第一版建好，還要和實景比對'],wip:['wip','第一版建模中'],none:['none','還沒開始']};
 const RS={done:'已在主關卡裡',export:'模型完成，等著進主關卡',wip:'製作中',none:'未開始'};
@@ -336,7 +336,7 @@ function tabB(){
   fill();
   return [bar(n),key,el('p',{class:'note'},'點狀態可以在地圖上隱藏或顯示。11/20 以前做的建築都算未精修，之後有對照照片重新修正的才算精修過。'),ul];
 }
-const last=b=>[b.r,b.u,b.m].filter(Boolean).sort().at(-1)||'';
+const last=b=>[b.rv,b.r,b.u,b.m].filter(Boolean).sort().at(-1)||'';
 function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'aria-current':String(sel.type==='b'&&sel.id===b.id),onclick:()=>go('b',b.id)},sw(k),el('span',{},b.n),el('em',{class:'num'},last(b)?D(last(b)):'')); }
 function stepsDone(r){ return r.st.filter(v=>v===2).length; }
 const DOTS=()=>el('div',{class:'lg'},[['s2','完成'],['s1','進行中'],['','還沒']].map(([c,t])=>el('span',{},el('i',{class:'st '+c}),t)));
@@ -401,9 +401,9 @@ function open(t,id,first){
   map&&map.select(t,id,roadPick,first); if(!first) $('#dhead h2').focus({preventScroll:true});
 }
 function detB(id){
-  const b=byId.get(id), k=b.st; head(b.n,k,ST[k][0]);
-  const s=b.s, prog={none:0,ref:0,model:1,export:2,built:4,done:5}[s];
-  const step=[['收資料',s==='ref'?'進行中':'',s==='ref'?'now':prog>0?'on':''],['建模',D(b.m)||'',s==='model'?'now':prog>1?'on':s==='ref'||!prog?'':'on'],['匯出',b.ex.length?D(b.ex[0][1]):'',prog>=2?'on':''],['進 UE',D(b.u),prog>=4?'on':''],['精修',s==='built'?(b.q?'待確認':'未精修'):D(b.r),prog>=5?'on':s==='built'?'q':'']];
+  const b=byId.get(id), k=b.st; head(b.n,k,b.rv?'精修完成，等著進 UE（UE 裡還是舊版）':ST[k][0]);
+  const s=b.s, prog=b.rv?5:{none:0,ref:0,model:1,export:2,built:4,done:5}[s];
+  const step=[['收資料',s==='ref'?'進行中':'',s==='ref'?'now':prog>0?'on':''],['建模',D(b.m)||'',s==='model'?'now':prog>1?'on':s==='ref'||!prog?'':'on'],['匯出',b.ex.length?D(b.ex[0][1]):'',prog>=2?'on':''],['進 UE',D(b.u),prog>=4?'on':''],['精修',s==='built'?(b.q?'待確認':'未精修'):D(b.rv||b.r),prog>=5?'on':s==='built'?'q':'']];
   if(prog>=2&&!b.ex.length) step[2][1]='';
   const ev=[...b.ev.map(e=>[...e]), ...b.ex.filter(x=>!b.ev.some(e=>e[0]===x[1]&&e[1].includes('匯出'))).map(x=>[x[1],`匯出 ${x[0]} 版`])].sort((a,c)=>a[0].localeCompare(c[0]));
   const m=[]; for(const e of ev){ const p=m.at(-1); if(p&&p[0]===e[0]&&p[1].startsWith('匯出 ')&&e[1].startsWith('匯出 ')) p[1]=p[1].replace(/ 版$/,'、')+e[1].slice(3); else m.push(e); }
