@@ -99,6 +99,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 .mx tbody th{text-align:left;color:var(--ink);white-space:nowrap;padding-right:6px}
 .mx td{text-align:center;padding:7px 0;border-top:1px solid var(--line)}
 .mx tbody th{border-top:1px solid var(--line)}
+.rate{margin:0 0 12px}.rate>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:5px;font-size:15px}.rate b{font-weight:600}.rate span{color:var(--ink2);font-size:13px;text-align:right}.rate .bar{margin:0}
 .st{display:inline-block;width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--s-edge);vertical-align:middle}
 .st.s2{background:var(--s-export);box-shadow:none}
 .st.s1{background:linear-gradient(90deg,var(--s-export) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--s-export)}
@@ -264,7 +265,9 @@ const DAY0=Date.UTC(2026,9,1), di=s=>Math.round((Date.UTC(2026,+s.slice(0,2)-1,+
 /* ── 狀態 ── */
 const ST={done:['已進 UE，精修過','s-done'],built:['已進 UE，未精修','s-built'],export:['已匯出，等著進 UE','s-export'],wip:['製作中','s-wip'],none:['還沒開始','s-none']};
 const SK=Object.keys(ST);
-const ZS={house:['export','街屋成品完成，等著進 UE'],mass:['wip','第一版量體，修正中'],none:['none','還沒開始']};
+const ZS={house:['export','成品做好，等著進 UE'],mass:['wip','第一版建好，還要和實景比對'],wip:['wip','第一版建模中'],none:['none','還沒開始']};
+const RS={done:'已在主關卡裡',export:'模型完成，等著進主關卡',wip:'製作中',none:'未開始'};
+const km=n=>n>=1000?`${(n/1000).toFixed(1)} 公里`:`${fmt(n)} 公尺`;
 const css=k=>`--c:var(--${ST[k][1]})`+(k==='none'?';--e:var(--s-edge)':'');
 const sw=k=>el('span',{class:'sw',style:css(k)});
 const norm=s=>s==='model'||s==='ref'?'wip':s;
@@ -272,16 +275,16 @@ const norm=s=>s==='model'||s==='ref'?'wip':s;
 let S,B,T=0,TMAX=0; // S=status B=buildings T=時間軸第幾天
 const sel={type:null,id:null}; const off=new Set(); let tab='b';
 const byId=new Map(), segById=new Map(), roadById=new Map(), zoneById=new Map();
-const lay={tree:true,city:true,zone:false,name:true};
+const lay={tree:true,lane:true,city:true,zone:false,name:true};
 
 function stateAt(b){
   if(T>=TMAX) return b.st; if(!b.m||di(b.m)>T) return 'none'; if(!b.u||di(b.u)>T) return 'wip';
   if(b.r&&di(b.r)<=T) return 'done'; return 'built';
 }
-function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
+function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json',95],['data/buildings.json',123],['data/ground.json',403],['data/city.json',587],['data/trees.json',89]];
+const LD=[['data/status.json',319],['data/buildings.json',123],['data/ground.json',403],['data/city.json',587],['data/trees.json',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -296,7 +299,10 @@ async function boot(){
   const parts=LD.map(l=>load(l[0]));
   [S,B]=await Promise.all(parts.slice(0,2));
   for(const b of B){ b.st=norm(b.s); byId.set(b.id,b); }
+  S.roads.push({id:'N',name:'建築之間的小路',st:[],ev:[],todo:'',lane:1});
   for(const r of S.roads){ roadById.set(r.id,r); r.segs=S.segs.filter(s=>s.road===r.id); r.len=r.segs.reduce((a,s)=>a+s.len,0); for(const s of r.segs) segById.set(s.id,s); }
+  { const N=roadById.get('N'), c=k=>N.segs.filter(s=>{const v=s.st; return (v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none')===k;}).length;
+    N.sum=[[c('done'),'區在主關卡裡'],[c('export'),'區等著進主關卡'],[c('wip'),'區製作中'],[c('none'),'區未開始']].filter(x=>x[0]).map(x=>x.join(' ')).join('，'); }
   for(const z of S.zones) zoneById.set(z.id,z);
   TMAX=T=di(S.actors.at(-1)[0]);
   const [d,h]=S.asof.split(' '); $('#asof').textContent=`資料整理到 ${+d.slice(5,7)}/${+d.slice(8)} ${h}`;
@@ -335,22 +341,29 @@ function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'ar
 function stepsDone(r){ return r.st.filter(v=>v===2).length; }
 const DOTS=()=>el('div',{class:'lg'},[['s2','完成'],['s1','進行中'],['','還沒']].map(([c,t])=>el('span',{},el('i',{class:'st '+c}),t)));
 function strip(r){ return el('div',{class:'strip'},r.segs.map(s=>el('button',{style:css(segState(s))+`;flex:${s.len}`,'aria-label':`${r.name} ${s.id}，${s.len} 公尺`,title:`${s.id}　${s.len} 公尺`,'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)}))); }
+function laneRow(s){ const k=segState(s); return el('button',{'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)},sw(k),el('span',{},s.name),el('em',{class:'num'},k==='none'?km(s.len):RS[k].replace('模型完成，',''))); }
+const laneList=()=>el('div',{class:'list',style:'margin-top:8px;border:0;padding:0'},[...roadById.get('N').segs].sort((a,b)=>(segState(a)==='none')-(segState(b)==='none')).map(laneRow));
 function tabR(){
-  const R=S.roads, sum=k=>S.segs.filter(s=>segState(s)===k).reduce((a,s)=>a+s.len,0);
-  const m=[['done','已在主關卡裡'],['export','模型完成，等著進主關卡'],['none','還沒開始']];
-  return [bar(m.map(([k])=>[k,sum(k)])),
-    el('div',{class:'lg',style:'display:grid;color:var(--ink);font-size:15px;gap:6px;margin-bottom:14px'},m.map(([k,t])=>el('span',{style:'gap:10px'},sw(k),t,el('b',{class:'num',style:'margin-left:auto;font-weight:600'},fmt(sum(k))+' 公尺')))),
+  const N=roadById.get('N'), R=S.roads.filter(r=>!r.lane), M=S.segs.filter(s=>s.road!=='N'), KS=Object.keys(RS);
+  const sum=(L,k)=>L.filter(s=>segState(s)===k).reduce((a,s)=>a+s.len,0), all=L=>L.reduce((a,s)=>a+s.len,0), pc=L=>{const v=sum(L,'done')/all(L)*100; return (v&&v<10?v.toFixed(1):Math.round(v))+'%';};
+  const rate=(t,L)=>el('div',{class:'rate'},el('div',{},el('b',{},t),el('span',{class:'num'},`${pc(L)} 已進主關卡，全長約 ${km(all(L))}`)),bar(KS.map(k=>[k,sum(L,k)])));
+  return [rate('全部道路',S.segs),rate('主要道路',M),rate('建築之間的小路',N.segs),
+    el('div',{class:'lg',style:'display:grid;color:var(--ink);font-size:15px;gap:6px;margin:14px 0'},KS.map(k=>el('span',{style:'gap:10px'},sw(k),RS[k],el('b',{class:'num',style:'margin-left:auto;font-weight:600'},km(sum(S.segs,k)))))),
+    el('h2',{class:'sec'},'主要道路'),
     ...R.map(r=>el('div',{class:'road'},el('button',{onclick:()=>go('r',r.segs[0].id,r)},el('b',{},r.name),el('span',{},r.sum)),strip(r))),
+    el('h2',{class:'sec'},'建築之間的小路'),el('p',{class:'note'},'系館之間的巷道、步道和中庭鋪面，照主要道路的標準一區一區做。校總區切成 35 區，長度是用 OpenStreetMap 估的。'),
+    laneList(),
+    el('p',{class:'note'},'校總區以外的小路尚未盤點：水源校區、長興街宿舍、癌醫一帶、畜牧場、園藝分場、昆蟲館。'),
     el('h2',{class:'sec'},'每條路做到哪一步'),DOTS(),
     el('table',{class:'mx'},el('thead',{},el('tr',{},el('th',{scope:'col'},el('span',{class:'sr'},'道路')),S.steps.map(s=>el('th',{scope:'col'},s.replace('街道裝飾','裝飾').replace('街景比對','比對').replace('草地鋪面','草地').replace('進主關卡','關卡').replace('人行道','人行'))))),
       el('tbody',{},R.map(r=>el('tr',{},el('th',{scope:'row'},r.name.replace('、新體前廣場','等')),r.st.map(v=>el('td',{},el('i',{class:'st s'+v}),el('span',{class:'sr'},['還沒','進行中','完成'][v]))))))),
     el('p',{class:'note',style:'margin-top:10px'},'路寬依 OpenStreetMap，不沿用舊地圖。最後一步是把路與建築之間的白色地面換成草地和泥土。')];
 }
 function tabZ(){
-  const g=['house','mass','none'];
+  const g=['house','mass','wip','none'].filter(k=>S.zones.some(z=>z.s===k));
   return [bar(g.map(k=>[ZS[k][0],S.zones.filter(z=>z.s===k).length])),
-    el('p',{class:'note'},'校外建築分區製作，地圖上的方框就是分區。整區的航測高程、地形起伏和地面材質已經做好，目前還沒有任何一區放進 UE。'),
-    ...g.flatMap(k=>[el('h2',{class:'sec'},ZS[k][1]),el('div',{class:'list',style:'margin-top:0;border:0;padding:0'},S.zones.filter(z=>z.s===k).map(z=>el('button',{'data-k':'z:'+z.id,'aria-current':String(sel.type==='z'&&sel.id===z.id),onclick:()=>go('z',z.id)},sw(ZS[k][0]),el('span',{},z.name),el('em',{class:'num'},z.n?`${z.n} 棟`:'')))) ])];
+    el('p',{class:'note'},'校外建築分區製作，地圖上的方框就是分區。整張地圖切成 49 格，其中 3 格完全在校園裡，不用另外做。目前還沒有任何一區放進 UE。'),
+    ...g.flatMap(k=>[el('h2',{class:'sec'},ZS[k][1]),el('div',{class:'list',style:'margin-top:0;border:0;padding:0'},S.zones.filter(z=>z.s===k).map(z=>el('button',{'data-k':'z:'+z.id,'aria-current':String(sel.type==='z'&&sel.id===z.id),onclick:()=>go('z',z.id)},sw(ZS[k][0]),el('span',{},z.name),el('em',{class:'num'},z.n?`約 ${z.n} 棟`:'')))) ])];
 }
 function count(id){ return id==='car'?S.cars.length+' 台':id==='tree'?S.trees.length+' 種':id==='prop'?S.props.length+' 件':''; }
 function tabM(){ return [...S.more.map(m=>el('button',{class:'item',onclick:()=>go('m',m.id)},el('span',{},[count(m.id),m.s].filter(Boolean).join('，')),el('b',{},m.t),el('p',{},m.d))),el('h2',{class:'sec'},'資料與圖片來源'),el('p',{class:'note'},'建築外框：臺大校園圖資、© OpenStreetMap 貢獻者。樹木位置：臺大校園樹木資料。實景對照：© Google 街景服務、Google 地球，以及網路公開照片，著作權屬原作者。樹木貼圖取自 iNaturalist 的 CC0、CC BY 照片。模型與 UE 畫面為本專案製作。')]; }
@@ -359,9 +372,9 @@ function tabT(){ return [el('h2',{class:'sec'},'大事記'),el('p',{class:'note'
 /* 搜尋 */
 $('#q').addEventListener('input',e=>{ const q=e.target.value.trim().toLowerCase(); if(!q) return showTab(tab);
   const hit=s=>String(s||'').toLowerCase().includes(q);
-  const b=B.filter(x=>hit(x.n)||hit(x.id)||hit(x.dp)), r=S.roads.filter(x=>hit(x.name)), z=S.zones.filter(x=>hit(x.name));
-  list.replaceChildren(el('div',{class:'list',style:'border:0;margin-top:0;padding:0'},b.map(rowB),r.map(x=>el('button',{onclick:()=>go('r',x.segs[0].id,x)},sw(segState(x.segs[0])),el('span',{},x.name),el('em',{},'道路'))),z.map(x=>el('button',{onclick:()=>go('z',x.id)},sw(ZS[x.s][0]),el('span',{},x.name),el('em',{},'校外')))),
-    !b.length&&!r.length&&!z.length&&el('p',{class:'note'},'找不到。可以試試系館簡稱或建築代號，例如「總圖」、ACL。')||'');
+  const b=B.filter(x=>hit(x.n)||hit(x.id)||hit(x.dp)), r=S.roads.filter(x=>hit(x.name)&&!x.lane), z=S.zones.filter(x=>hit(x.name)), n=roadById.get('N').segs.filter(x=>hit(x.name)||hit(x.id)||q==='小路');
+  list.replaceChildren(el('div',{class:'list',style:'border:0;margin-top:0;padding:0'},b.map(rowB),r.map(x=>el('button',{onclick:()=>go('r',x.segs[0].id,x)},sw(segState(x.segs[0])),el('span',{},x.name),el('em',{},'道路'))),n.map(x=>el('button',{onclick:()=>go('r',x.id)},sw(segState(x)),el('span',{},x.name),el('em',{},'小路'))),z.map(x=>el('button',{onclick:()=>go('z',x.id)},sw(ZS[x.s][0]),el('span',{},x.name),el('em',{},'校外')))),
+    !b.length&&!r.length&&!z.length&&!n.length&&el('p',{class:'note'},'找不到。可以試試系館簡稱或建築代號，例如「總圖」、ACL。')||'');
 });
 $('#q').addEventListener('focus',()=>mob.matches&&snap('side',.92));
 
@@ -401,7 +414,18 @@ function detB(id){
     m.length?el('h2',{class:'sec'},'製作紀錄'):null, m.length?hist(m):null,
     !b.img&&k!=='none'&&el('p',{class:'note',style:'margin-top:14px'},'這棟沒有找到可以放的對照圖。')].filter(Boolean));
 }
+function detN(s){ const k=segState(s); head(s.name,k,'小路 '+s.id+'，'+RS[k]);
+  const tn=s.sp.reduce((a,x)=>a+x[1],0);
+  $('#dbody').replaceChildren(...[shot(s.img,s.cap,s.name),
+    el('h2',{class:'sec',style:'margin-top:16px'},'做到哪一步'),
+    el('ul',{class:'hist'},s.st.map((v,j)=>el('li',{style:'grid-template-columns:18px 1fr auto;align-items:center'},el('i',{class:'st s'+v}),el('span',{},S.steps[j].replace('人行道','步道與中庭')),el('span',{style:'color:var(--ink2)'},['還沒','進行中','完成'][v])))),
+    todo(s.todo2),
+    facts([['車行小路',s.lv?`約 ${fmt(s.lv)} 公尺`:''],['步道',s.lf?`約 ${fmt(s.lf)} 公尺`:''],['要鋪的空地',`約 ${fmt(s.open)} 平方公尺`],['種下的樹',tn?`${tn} 棵`:'']]),
+    s.sp.length&&el('div',{class:'chips'},s.sp.map(([n,c])=>el('span',{class:'num'},`${n} ${c}`))),
+    s.ev.length&&el('h2',{class:'sec'},'製作紀錄'),s.ev.length&&hist(s.ev),
+    el('p',{class:'note',style:'margin-top:14px'},'還沒開始的區，長度和線條取自 OpenStreetMap，只用來估工作量；實際路寬會照航照、地形圖和街景重新量。')].filter(Boolean)); mark(); }
 function detR(id){
+  if(segById.get(id).road==='N') return detN(segById.get(id));
   const s=segById.get(id), r=roadById.get(s.road), whole=roadPick===r; const k=segState(s);
   head(whole||r.segs.length===1?r.name:`${r.name} ${s.id}`,s.todo?'none':k,s.todo?'這一段還沒開始':r.sum);
   const st=s.todo&&!whole?r.st.map(()=>0):r.st, i=r.segs.indexOf(s);
@@ -416,11 +440,11 @@ function detR(id){
     r.ev.length&&el('h2',{class:'sec'},'製作紀錄'),r.ev.length&&hist(r.ev)].filter(Boolean)); mark();
 }
 function detZ(id){ const z=zoneById.get(id), [k,t]=ZS[z.s]; head(z.name,k,t);
-  const st={house:[1,1,1,0],mass:[1,1,0,0],none:[0,0,0,0]}[z.s];
+  const st={house:[1,1,1,0],mass:[1,1,0,0],wip:[1,0,0,0],none:[0,0,0,0]}[z.s];
   $('#dbody').replaceChildren(...[shot(z.img,'Google 地球和模型同角度對照',z.name),
     el('ol',{class:'track'},['地形','建築量體','街屋外觀','進 UE'].map((n,i)=>el('li',{class:st[i]?'on':''},n))),
     el('p',{style:'margin-top:14px'},z.note+'。'),
-    facts([['建築',z.n?`${z.n} 棟`:''],['範圍',`${Math.round(z.r[2]-z.r[0])} × ${Math.round(z.r[3]-z.r[1])} 公尺`],['分區代號',z.id]])].filter(Boolean)); }
+    facts([['建築',z.n?`約 ${z.n} 棟`:''],['範圍',`${Math.round(z.r[2]-z.r[0])} × ${Math.round(z.r[3]-z.r[1])} 公尺`],['分區代號',z.id]])].filter(Boolean)); }
 function sprite(L,sh,src,t,w){ const cols=sh.cols; return el('div',{class:'sprites',style:`grid-template-columns:repeat(auto-fill,minmax(${w}px,1fr))`},L.map((o,i)=>el('button',{onclick:()=>big(L.map(x=>[x.f,x.n,t(x)]),i)},
   el('i',{style:`aspect-ratio:${sh.w}/${sh.h};background-image:url(${src});background-size:${cols*100}% ${sh.rows*100}%;background-position:${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(sh.rows-1)*100}%`}),o.n))); }
 function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)];
@@ -485,7 +509,7 @@ for(const n of ['side','detail']){ const e=$('#'+n); let y0=0,h0=0,on=false,mv=f
 /* ── 提示與圖層 ── */
 const tip=$('#tip'); const hideTip=()=>{tip.hidden=true;};
 function showTip(x,y,a,b){ tip.replaceChildren(el('b',{},a),b); tip.hidden=false; const W=$('#stage').clientWidth, w=tip.offsetWidth, h=tip.offsetHeight; tip.style.transform=`translate(${Math.max(6,Math.min(W-w-6,x+14))}px,${y-h-12<6?y+20:y-h-12}px)`; }
-$('#layers').append(...[['tree','樹木'],['city','校外建築'],['zone','校外分區'],['name','名稱']].map(([k,t])=>el('label',{},el('input',{type:'checkbox','data-l':k,onchange:e=>{lay[k]=e.target.checked; map.recolor();}}),t)));
+$('#layers').append(...[['tree','樹木'],['lane','小路'],['city','校外建築'],['zone','校外分區'],['name','名稱']].map(([k,t])=>el('label',{},el('input',{type:'checkbox','data-l':k,onchange:e=>{lay[k]=e.target.checked; map.recolor();}}),t)));
 $('#bl').onclick=()=>{ const o=$('#layers'); o.hidden=!o.hidden; $('#bl').setAttribute('aria-expanded',String(!o.hidden)); o.querySelectorAll('input').forEach(i=>i.checked=lay[i.dataset.l]); };
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#layers,#bl')){ $('#layers').hidden=true; $('#bl').setAttribute('aria-expanded','false'); } });
 
@@ -521,7 +545,8 @@ function makeMap(THREE,G,CT,TR){
   function add(items,eo){ const s=solids(items); const m=new THREE.Mesh(s.ge,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})); m.castShadow=m.receiveShadow=true; const l=new THREE.LineSegments(s.lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:eo})); sc.add(m,l); return {...s,m,l}; }
   const city=add(CT.map(c=>[c[0],c.slice(2)]),.55);
   const pi=[],own=[]; B.forEach((b,i)=>b.p.forEach(p=>{pi.push([p[0],p.slice(1)]); own.push(i);})); const bld=add(pi,.8);
-  const rp=[],rown=[]; S.segs.forEach((s,i)=>s.p.forEach(p=>{rp.push([.5,p]); rown.push(i);})); const road=add(rp,.9); road.m.castShadow=false;
+  const ways=(f,o)=>{ const it=[],own=[]; S.segs.forEach((s,i)=>f(s)&&s.p.forEach(p=>{it.push([.5,p]); own.push(i);})); const w=add(it,o); w.m.castShadow=false; w.own=own; return w; };
+  const lane=ways(s=>s.road==='N',.8), road=ways(s=>s.road!=='N',.9);
   /* 樹 */
   const tg=new THREE.IcosahedronGeometry(1,1); { const n=tg.attributes.position; for(let i=0;i<n.count;i++){ const f=1+.13*Math.sin(n.getX(i)*7+n.getZ(i)*5)*Math.cos(n.getY(i)*6); n.setXYZ(i,n.getX(i)*f,n.getY(i)*f,n.getZ(i)*f);} tg.computeVertexNormals(); }
   const trees=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial(),TR.length); trees.castShadow=true; { const M=new THREE.Matrix4(); TR.forEach((t,i)=>{ const h=Math.max(3,Math.min(22,t[2])), r=Math.min(4.2,h*.3); M.makeScale(r,h*.36,r); M.setPosition(t[0],h*.62,-t[1]); trees.setMatrixAt(i,M); planted[0]+=t[3]===0; planted[1]+=t[3]===1; }); } sc.add(trees);
@@ -537,11 +562,11 @@ function makeMap(THREE,G,CT,TR){
     sc.background=new THREE.Color(P.ground); mats.forEach(([m,k])=>m.color.set(P[k])); hemi.intensity=dark()?1.05:1.5; hemi.groundColor.set(dark()?'#8a9698':'#cfd6d6');
     const ca=bld.ge.attributes.color, ea=bld.lg.attributes.color, E=new THREE.Color(), gh=new THREE.Color();
     bld.rg.forEach((r,i)=>{ const b=B[own[i]], k=stateAt(b), hid=off.has(k); b._k=k; lin(C,hid?P.ghost:P['x'+k]); if(sel.type==='b'&&sel.id===b.id) C.lerp(gh.set('#ffffff'),.12); lin(E,hid?P.cityE:k==='none'?'#5d6d73':P.edge); if(!hid&&k!=='none') E.lerp(C,.35); paint(ca,r[0],r[1],C); paint(ea,r[2],r[3],E); });
-    const rc=road.ge.attributes.color, re=road.lg.attributes.color; road.rg.forEach((r,i)=>{ const k=segState(S.segs[rown[i]]); lin(C,P['x'+k]); lin(E,k==='none'?'#5d6d73':P.big); paint(rc,r[0],r[1],C); paint(re,r[2],r[3],E); });
+    for(const w of [road,lane]){ const rc=w.ge.attributes.color, re=w.lg.attributes.color; w.rg.forEach((r,i)=>{ const k=segState(S.segs[w.own[i]]); lin(C,P['x'+k]); lin(E,k==='none'?'#5d6d73':P.big); paint(rc,r[0],r[1],C); paint(re,r[2],r[3],E); }); }
     const zi=[null,...S.zones], cc=city.ge.attributes.color, ce=city.lg.attributes.color; city.rg.forEach((r,i)=>{ const z=lay.zone&&T>=TMAX&&zi[CT[i][1]]; const f=z&&!off.size; lin(C,z?P['x'+ZS[z.s][0]]:P.city); if(z&&sel.type==='z'&&sel.id!==z.id) C.lerp(gh.set(P.city),.6); lin(E,z?P.edge:P.cityE); paint(cc,r[0],r[1],C); paint(ce,r[2],r[3],E); });
-    for(const s of [bld,road,city]){ s.ge.attributes.color.needsUpdate=true; s.lg.attributes.color.needsUpdate=true; }
+    for(const s of [bld,road,lane,city]){ s.ge.attributes.color.needsUpdate=true; s.lg.attributes.color.needsUpdate=true; }
     TR.forEach((t,i)=>trees.setColorAt(i,lin(C,T<TMAX?P.t2:P['t'+t[3]]))); trees.instanceColor.needsUpdate=true;
-    city.m.visible=city.l.visible=lay.city; if(trees.visible!==lay.tree){ trees.visible=lay.tree; }
+    city.m.visible=city.l.visible=lay.city; lane.m.visible=lane.l.visible=lay.lane; if(trees.visible!==lay.tree){ trees.visible=lay.tree; }
     zl.visible=lay.zone; zl.material.color.set(P.zone); zl.material.opacity=.75; pick.material.color.set(P.sel); pickT.material.color.set(P.sel);
     const vk=lay.city+'|'+lay.tree; if(vk!==shk){ shk=vk; R.shadowMap.needsUpdate=true; } dirty=true; }
   /* 相機 */
@@ -558,8 +583,9 @@ function makeMap(THREE,G,CT,TR){
   function hit(x,y,pad=0){ ray.setFromCamera(nd(x,y),cam); const h=ray.intersectObject(bld.m,false)[0];
     if(h){ const n=h.faceIndex*3; let a=0,b=bld.rg.length-1; while(a<b){ const m=(a+b+1)>>1; if(bld.rg[m][0]<=n) a=m; else b=m-1; } const bb=B[own[a]]; if(!off.has(bb._k)) return ['b',bb.id]; }
     const g=ray.ray.intersectPlane(gp,tmp); if(!g) return null; const X=g.x,Y=-g.z;
-    for(const s of S.segs) for(const p of s.p) if(inR(X,Y,p[0])&&!p.slice(1).some(q=>inR(X,Y,q))) return ['r',s.id];
+    const on=k=>{ for(const s of S.segs) for(const p of s[k]||[]) if(inR(X,Y,p[0])&&!p.slice(1).some(q=>inR(X,Y,q))) return ['r',s.id]; }; const rh=on('p'); if(rh) return rh;
     if(pad){ let best=null,bd=pad; for(const b of B){ if(off.has(b._k)) continue; const d=Math.hypot(b.c[0]-X,b.c[1]-Y)-b.r0*.8; if(d<bd){bd=d;best=['b',b.id];} } if(best) return best; }
+    if(lay.lane){ const zh=on('zp'); if(zh) return zh; }
     if(lay.zone) for(const z of S.zones) if(X>z.r[0]&&X<z.r[2]&&Y>z.r[1]&&Y<z.r[3]) return ['z',z.id];
     return null; }
   /* 手勢 */
@@ -579,17 +605,17 @@ function makeMap(THREE,G,CT,TR){
   cv.addEventListener('wheel',e=>{ e.preventDefault(); goal=null; const p=pos(e); if(e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX)) zoomAt(Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?18:1)))*(e.ctrlKey?.012:.0028)),...p); },{passive:false});
   cv.addEventListener('dblclick',e=>{ const g=groundAt(...pos(e)); if(g&&!sel.type) fly({x:g.x,z:g.z,d:v.d*.5}); });
   cv.addEventListener('pointerleave',hideTip);
-  let hq=0; function hover(x,y){ if(hq) return; hq=requestAnimationFrame(()=>{ hq=0; const h=hit(x,y); cv.classList.toggle('hit',!!h); if(!h) return hideTip(); if(h[0]==='b'){ const b=byId.get(h[1]); showTip(x,y,b.n,ST[b._k][0]); } else if(h[0]==='r'){ const s=segById.get(h[1]), r=roadById.get(s.road); showTip(x,y,r.segs.length>1?`${r.name} ${s.id}`:r.name,s.todo?'還沒開始':r.sum); } else { const z=zoneById.get(h[1]); showTip(x,y,z.name,ZS[z.s][1]); } }); }
+  let hq=0; function hover(x,y){ if(hq) return; hq=requestAnimationFrame(()=>{ hq=0; const h=hit(x,y); cv.classList.toggle('hit',!!h); if(!h) return hideTip(); if(h[0]==='b'){ const b=byId.get(h[1]); showTip(x,y,b.n,ST[b._k][0]); } else if(h[0]==='r'){ const s=segById.get(h[1]), r=roadById.get(s.road); r.lane?showTip(x,y,s.name,'小路，'+RS[segState(s)]):showTip(x,y,r.segs.length>1?`${r.name} ${s.id}`:r.name,s.todo?'還沒開始':r.sum); } else { const z=zoneById.get(h[1]); showTip(x,y,z.name,ZS[z.s][1]); } }); }
   cv.addEventListener('keydown',e=>{ const s=v.d*.06, m={ArrowUp:[0,-s],ArrowDown:[0,s],ArrowLeft:[-s,0],ArrowRight:[s,0]}[e.key]; if(m){ v.x+=m[0]*Math.cos(v.yaw)+m[1]*Math.sin(v.yaw); v.z+=-m[0]*Math.sin(v.yaw)+m[1]*Math.cos(v.yaw); } else if(e.key==='+'||e.key==='=') v.d*=.85; else if(e.key==='-') v.d*=1.18; else if(e.key==='q') v.yaw-=.12; else if(e.key==='e') v.yaw+=.12; else return; e.preventDefault(); goal=null; clampV(v); dirty=true; });
   const topB=()=>{ const t=(goal?goal.b.p:v.p)>1.5; $('#bt span').textContent=t?'斜視':'俯視'; };
   $('#bt').onclick=()=>{ fly({p:v.p>1.5?HOME().p:1.5707}); topB(); }; $('#bh').onclick=()=>{ fly(HOME()); topB(); }; $('#bn').onclick=()=>fly({yaw:0}); topB();
   /* 文字 */
   const NF=()=>getComputedStyle(document.documentElement).getPropertyValue('--name'); const names=B.map(b=>({b,p:new THREE.Vector3(b.c[0],Math.max(...b.p.map(q=>q[0]))+3,-b.c[1]),w:Math.sqrt(b.area)}));
-  const rn=S.roads.map(r=>{ const s=r.segs[Math.floor((r.segs.length-1)/2)]; return {r,p:new THREE.Vector3(s.c[0],1,-s.c[1])}; });
+  const rn=S.roads.filter(r=>!r.lane).map(r=>{ const s=r.segs[Math.floor((r.segs.length-1)/2)]; return {r,p:new THREE.Vector3(s.c[0],1,-s.c[1])}; });
   function labels(){ const k=Math.min(devicePixelRatio||1,2); g2.setTransform(k,0,0,k,0,0); g2.clearRect(0,0,W,H); const used=[]; if(!lay.name&&!sel.type) return; const fam=NF(), px=H/(2*Math.tan(14*Math.PI/180))/v.d;
     g2.lineJoin='round'; g2.textAlign='center'; g2.textBaseline='middle';
     const put=(p,t,sz,must,col)=>{ tmp.copy(p).project(cam); if(tmp.z>1) return; const x=(tmp.x+1)*W/2,y=(1-tmp.y)*H/2; if(x<-20||y<-20||x>W+20||y>H+20) return; g2.font=`700 ${sz}px ${fam}`; const w=g2.measureText(t).width/2+5,h=sz*.72; if(!must&&used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<u[3]+h)) return; used.push([x,y,w,h]); g2.strokeStyle=P.halo; g2.lineWidth=must?6:4.500; g2.strokeText(t,x,y); g2.fillStyle=col||P.ink; g2.fillText(t,x,y); };
-    if(sel.type==='b'){ const n=names.find(n=>n.b.id===sel.id); put(n.p,n.b.n,19,true); } if(sel.type==='z'){ const z=zoneById.get(sel.id); put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,19,true,P.zone); } if(sel.type==='r'){ const s=segById.get(sel.id),r=roadById.get(s.road); put(new THREE.Vector3(s.c[0],2,-s.c[1]),r.segs.length>1&&roadPick!==r?`${r.name} ${s.id}`:r.name,18,true); }
+    if(sel.type==='b'){ const n=names.find(n=>n.b.id===sel.id); put(n.p,n.b.n,19,true); } if(sel.type==='z'){ const z=zoneById.get(sel.id); put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,19,true,P.zone); } if(sel.type==='r'){ const s=segById.get(sel.id),r=roadById.get(s.road); put(new THREE.Vector3(s.c[0],2,-s.c[1]),r.lane?`小路 ${s.id}`:r.segs.length>1&&roadPick!==r?`${r.name} ${s.id}`:r.name,18,true); }
     if(!lay.name) return;
     if(lay.zone) for(const z of S.zones) put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,15,false,P.zone);
     for(const n of rn) if(!(sel.type==='r'&&segById.get(sel.id).road===n.r.id)&&(px>.3||n.r.st[0])) put(n.p,n.r.name,15,false);
@@ -604,7 +630,7 @@ function makeMap(THREE,G,CT,TR){
   function select(t,id,whole,first){ inset(); pick.geometry.dispose(); pickT.geometry.dispose(); let a=[],b=[]; const set=(m,o)=>{ m.geometry=new THREE.BufferGeometry(); m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(o,3)); m.visible=o.length>0; };
     const usable=mob.matches?Math.min(W,H*.45):Math.min(W-420,H), fit=r=>r*2*1.9/(2*Math.tan(14*Math.PI/180))*H/usable;
     if(t==='b'){ const q=byId.get(id); for(const p of q.p){ a.push(...ribbon(p.slice(1,2),2.6,0)); b.push(...ribbon(p.slice(1),1.2,p[0]+.35)); } fly({x:q.c[0],z:-q.c[1],d:Math.max(330,fit(Math.max(q.r0,28)))}); }
-    if(t==='r'){ const s=segById.get(id), L=whole?whole.segs:[s]; for(const q of L) for(const p of q.p) b.push(...ribbon(p.slice(0,1),whole?3:1.6,.9)); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of L) for(const p of q.p) for(let i=0;i<p[0].length;i+=2){ x0=Math.min(x0,p[0][i]);x1=Math.max(x1,p[0][i]);y0=Math.min(y0,p[0][i+1]);y1=Math.max(y1,p[0][i+1]); } fly({x:(x0+x1)/2,z:-(y0+y1)/2,d:Math.max(420,fit(Math.hypot(x1-x0,y1-y0)*(whole?.3:.42)))}); }
+    if(t==='r'){ const s=segById.get(id), L=whole?whole.segs:[s]; if(s.zp){ lay.lane=true; for(const p of s.zp) a.push(...ribbon(p.slice(0,1),2.4,0)); } for(const q of L) for(const p of q.p) b.push(...ribbon(s.zp?p:p.slice(0,1),whole?3:s.zp?.7:1.6,.9)); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of L) for(const p of q.p) for(let i=0;i<p[0].length;i+=2){ x0=Math.min(x0,p[0][i]);x1=Math.max(x1,p[0][i]);y0=Math.min(y0,p[0][i+1]);y1=Math.max(y1,p[0][i+1]); } fly({x:(x0+x1)/2,z:-(y0+y1)/2,d:Math.max(420,fit(Math.hypot(x1-x0,y1-y0)*(whole?.3:s.zp?.32:.42)))}); }
     if(t==='z'){ const z=zoneById.get(id); lay.zone=true; a=ribbon([zr(z)],8,1); fly({x:z.c[0],z:-z.c[1],d:fit(Math.hypot(z.r[2]-z.r[0],z.r[3]-z.r[1])*.5)}); }
     set(pick,a); set(pickT,b); recolor(); topB(); }
   const re=()=>recolor(); new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);
