@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="943a93c6aede"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="09b833bb7b45"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=057a55ed52',319],['data/buildings.json?v=ffe0c3c84a',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=16d0fa7977',587],['data/trees.json?v=3941875b33',89]];
+const LD=[['data/status.json?v=db3118f8d0',319],['data/buildings.json?v=6564bb5d33',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=16d0fa7977',587],['data/trees.json?v=821b2367ef',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -473,10 +473,10 @@ function detZ(id){ const z=zoneById.get(id), [k,t]=ZS[z.s]; head(z.name,k,t);
     facts([['建築',z.n?`約 ${z.n} 棟`:''],['範圍',`${Math.round(z.r[2]-z.r[0])} × ${Math.round(z.r[3]-z.r[1])} 公尺`],['分區代號',z.id]])].filter(Boolean)); }
 function sprite(L,sh,src,t,w){ const cols=sh.cols; return el('div',{class:'sprites',style:`grid-template-columns:repeat(auto-fill,minmax(${w}px,1fr))`},L.map((o,i)=>el('button',{onclick:()=>big(L.map(x=>[x.f,x.n,t(x)]),i)},
   el('i',{style:`aspect-ratio:${sh.w}/${sh.h};background-image:url(${src});background-size:${cols*100}% ${sh.rows*100}%;background-position:${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(sh.rows-1)*100}%`}),o.n))); }
-function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)];
+function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)]; if(m.img) L.push(shot(m.img,m.cap,m.t));
   if(id==='car') L.push(el('div',{class:'cars'},S.cars.map((c,i)=>el('button',{onclick:()=>big(S.cars.map(x=>[x.f[0],x.n,`改自 ${x.id}。${x.d}`]),i)},el('i',{style:`background-image:url(${c.f[0]})`}),el('b',{},c.n),el('span',{},c.d)))));
   if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。學校登記已伐除或重複的 ${fmt(S.treecut[0]+S.treecut[1])} 棵已從地圖拿掉，其中 ${fmt(S.treecut[0])} 棵還種在主關卡裡，晚上一起清掉。`),el('p',{class:'note',style:'margin-top:8px'},'樹木資料來源：台大校園樹木地圖，著作權屬台大'),sprite(S.trees,S.treeSheet,'img/trees.jpg?v=41a071938c',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
-  if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg?v=a00201d794',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
+  if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg?v=2f8682793d',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
   if(id==='perf') L.push(fps());
   $('#dbody').replaceChildren(...L); }
 let planted=[0,0];
