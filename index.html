@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="2edfcc7c352d"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="98bf73f57140"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=2eb31a3198',319],['data/buildings.json?v=39a9c1824e',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=16d0fa7977',587],['data/trees.json?v=399c451e51',89]];
+const LD=[['data/status.json?v=ab13cac58f',319],['data/buildings.json?v=48979ca3b7',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=16d0fa7977',587],['data/trees.json?v=8e1942f527',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -324,7 +324,7 @@ async function boot(){
   { const N=roadById.get('N'), c=k=>N.segs.filter(s=>{const v=s.st; return (v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none')===k;}).length;
     N.sum=[[c('done'),'區在主關卡裡'],[c('export'),'區等著進主關卡'],[c('wip'),'區製作中'],[c('none'),'區未開始']].filter(x=>x[0]).map(x=>x.join(' ')).join('，'); }
   for(const z of S.zones) zoneById.set(z.id,z);
-  TMAX=T=di(S.actors.at(-1)[0]);
+  TMAX=T=Math.max(di(S.actors.at(-1)[0]),di(S.log.at(-1)[0]));
   const [d,h]=S.asof.split(' '); $('#asof').textContent=`資料整理到 ${+d.slice(5,7)}/${+d.slice(8)} ${h}`;
   timeline(); layout(); let view; try{ view=JSON.parse(keep.get('view')); sessionStorage.removeItem('view'); }catch{} if(view?.[1] in CP) camp=view[1]; showTab('brzmt'.includes(view?.[0]||'-')?view[0]:'b');
   const [ground,city,trees]=await Promise.all(parts.slice(2)); const THREE=await three;
@@ -507,12 +507,12 @@ function timeline(){ const r=$('#tr'); r.max=TMAX; r.min=0; r.value=T; icon(PI[0
   $('#play').onclick=()=>{ if(timer) return stop(); let t=T>=TMAX?0:T; setT(t); timer=setInterval(()=>{ t++; setT(t); if(t>=TMAX) stop(); },calm.matches?400:130); icon(PI[1]); };
   new ResizeObserver(drawPlot).observe($('#plot')); capT(); }
 function stop(){ clearInterval(timer); timer=0; icon(PI[0]); }
-const actAt=t=>{ let v=null; for(const [d,n] of S.actors) if(di(d)<=t) v=n; return v; };
-function capT(){ const d=ds(T), e=[...S.log].reverse().find(l=>di(l[0])<=T), a=actAt(T); $('#tdate').textContent=D(d)+(a?`　${fmt(a)} 個 UE 物件`:''); $('#tev').textContent=e?`${D(e[0])} ${e[1]}`:''; $('#tr').setAttribute('aria-valuetext',D(d)); }
+const actAt=t=>{ let v=null; for(const q of S.actors) if(di(q[0])<=t) v=q; return v; };
+function capT(){ const d=ds(T), e=[...S.log].reverse().find(l=>di(l[0])<=T), a=actAt(T); $('#tdate').textContent=D(d)+(a?`　${fmt(a[1])} 個 UE 物件${T===TMAX&&a[0]!==d?`（${D(a[0])} 的數）`:''}`:''); $('#tev').textContent=e?`${D(e[0])} ${e[1]}`:''; $('#tr').setAttribute('aria-valuetext',D(d)); }
 function setT(t){ T=Math.max(0,Math.min(TMAX,t)); $('#tr').value=T; capT(); drawPlot(); if(tab==='b'&&!$('#q').value&&!timer||T===TMAX&&tab!=='t'&&!$('#q').value){ const y=list.scrollTop; if(tab==='b') list.replaceChildren(...tabB()); list.scrollTop=y; } map&&map.recolor(); }
 function drawPlot(){ const p=$('#plot'), W=p.clientWidth, H=62, s=$('#svg'); if(!W||!S) return; s.setAttribute('viewBox',`0 0 ${W} ${H}`); s.replaceChildren();
   const x=t=>t/TMAX*W, y=v=>H-18-v/2800*(H-24), A=(t,a)=>{const e=svg(t,a); s.append(e); return e;};
-  const P=S.actors.map(([d,n])=>[x(di(d)),y(n)]); let l=`M${P[0]}`; for(let i=1;i<P.length;i++) l+=`L${P[i][0]},${P[i][1]}`;
+  const P=S.actors.map(([d,n])=>[x(di(d)),y(n)]); let l=`M${P[0]}`; for(let i=1;i<P.length;i++) l+=`L${P[i][0]},${P[i][1]}`; l+=`L${W},${P.at(-1)[1]}`;
   A('path',{d:`${l}L${W},${H-18}L${P[0][0]},${H-18}Z`,style:'fill:var(--s-export);opacity:.14'}); A('path',{d:l,style:'fill:none;stroke:var(--s-export);stroke-width:2;stroke-linejoin:round'});
   A('line',{x1:0,x2:W,y1:H-18,y2:H-18,style:'stroke:var(--line)'});
   for(const [d,,k] of S.log) A('circle',{cx:x(di(d)),cy:H-18,r:k?3.500:2,style:'fill:var(--ink2)'});
