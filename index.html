@@ -94,6 +94,9 @@ ul,ol{list-style:none}
 .strip button::after{content:"";position:absolute;inset:-8px -1px}
 .strip button[aria-current=true]{outline:2px solid var(--ink);outline-offset:2px}
 table{border-collapse:collapse;width:100%;font-size:13px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--raise);margin-bottom:14px}
+.seg button{flex:1;height:44px;text-align:center;border-radius:7px;color:var(--ink2)}.seg span{font-size:13px;margin-left:6px;font-weight:400}
+.seg [aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
 .mx{margin-top:10px}
 .mx th{font-weight:400;color:var(--ink2);padding:4px 0;text-align:center;line-height:1.25;vertical-align:bottom}
 .mx tbody th{text-align:left;color:var(--ink);white-space:nowrap;padding-right:6px}
@@ -325,39 +328,42 @@ function showTab(t){
   if(t==='t'&&mob.matches) list.prepend(tm);
   drawPlot(); list.scrollTop=0; lay.zone=t==='z'; map&&map.recolor();
 }
-const cnt=k=>B.filter(b=>stateAt(b)===k).length;
+let camp=''; const CP={'':'台大','台科大':'台科大'}; const inC=b=>(b.cp||'')===camp;
+const cnt=k=>B.filter(b=>inC(b)&&stateAt(b)===k).length;
 function bar(L){ return el('div',{class:'bar','aria-hidden':'true'},L.filter(x=>x[1]).map(([k,n])=>el('i',{style:css(k)+`;flex:${n}`}))); }
 function tabB(){
   const n=SK.map(k=>[k,cnt(k)]);
+  const seg=el('div',{class:'seg',role:'group','aria-label':'校區'},Object.entries(CP).map(([c,t])=>el('button',{'aria-pressed':String(c===camp),onclick:()=>{ camp=c; showTab('b'); document.querySelector('.seg [aria-pressed=true]').focus({preventScroll:true}); if(!sel.type) map?.campus(c); }},t,el('span',{class:'num'},B.filter(b=>(b.cp||'')===c).length+' 棟'))));
   const key=el('div',{class:'key'},n.map(([k,c])=>el('button',{'aria-pressed':String(!off.has(k)),onclick:e=>{off.has(k)?off.delete(k):off.add(k); e.currentTarget.setAttribute('aria-pressed',String(!off.has(k))); fill(); map&&map.recolor();}},sw(k),el('span',{},ST[k][0]),el('b',{class:'num'},c))));
   const ul=el('div',{class:'list'});
-  const fill=()=>{ const L=B.filter(b=>!off.has(stateAt(b))).sort((a,b)=>last(b).localeCompare(last(a))||b.area-a.area);
+  const fill=()=>{ const L=B.filter(b=>inC(b)&&!off.has(stateAt(b))).sort((a,b)=>last(b).localeCompare(last(a))||b.area-a.area);
     ul.replaceChildren(...L.map(rowB)); };
   fill();
-  return [bar(n),key,el('p',{class:'note'},'點狀態可以在地圖上隱藏或顯示。11/20 以前做的建築都算未精修，之後有對照照片重新修正的才算精修過。'),ul];
+  return [seg,bar(n),key,el('p',{class:'note'},camp?'12/23 開始，照台大校園的標準一棟一棟做，先做臨路的建築。建築做完後，再做操場、校內道路、圍牆、校門和綠地。':'點狀態可以在地圖上隱藏或顯示。11/20 以前做的建築都算未精修，之後有對照照片重新修正的才算精修過。'),ul];
 }
 const last=b=>[b.rv,b.r,b.u,b.m].filter(Boolean).sort().at(-1)||'';
-function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'aria-current':String(sel.type==='b'&&sel.id===b.id),onclick:()=>go('b',b.id)},sw(k),el('span',{},b.n),el('em',{class:'num'},last(b)?D(last(b)):'')); }
+function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'aria-current':String(sel.type==='b'&&sel.id===b.id),onclick:()=>go('b',b.id)},sw(k),el('span',{},b.cp&&$('#q').value?`${b.cp}${b.n}`:b.n),el('em',{class:'num'},last(b)?D(last(b)):'')); }
 function stepsDone(r){ return r.st.filter(v=>v===2).length; }
 const DOTS=()=>el('div',{class:'lg'},[['s2','完成'],['s1','進行中'],['','還沒']].map(([c,t])=>el('span',{},el('i',{class:'st '+c}),t)));
 function strip(r){ return el('div',{class:'strip'},r.segs.map(s=>el('button',{style:css(segState(s))+`;flex:${s.len}`,'aria-label':`${r.name} ${s.id}，${s.len} 公尺`,title:`${s.id}　${s.len} 公尺`,'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)}))); }
 function laneRow(s){ const k=segState(s); return el('button',{'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)},sw(k),el('span',{},s.name),el('em',{class:'num'},k==='none'?km(s.len):RS[k].replace('模型完成，',''))); }
 const laneList=()=>el('div',{class:'list',style:'margin-top:8px;border:0;padding:0'},[...roadById.get('N').segs].sort((a,b)=>(segState(a)==='none')-(segState(b)==='none')).map(laneRow));
 function tabR(){
-  const N=roadById.get('N'), R=S.roads.filter(r=>!r.lane), M=S.segs.filter(s=>s.road!=='N'), KS=Object.keys(RS);
+  const N=roadById.get('N'), A=S.roads.filter(r=>!r.lane), R=A.filter(r=>!r.ring), O=A.filter(r=>r.ring), M=R.flatMap(r=>r.segs), OS=O.flatMap(r=>r.segs), KS=Object.keys(RS);
   const sum=(L,k)=>L.filter(s=>segState(s)===k).reduce((a,s)=>a+s.len,0), all=L=>L.reduce((a,s)=>a+s.len,0), pc=L=>{const v=sum(L,'done')/all(L)*100; return (v&&v<10?v.toFixed(1):Math.round(v))+'%';};
   const rate=(t,L)=>el('div',{class:'rate'},el('div',{},el('b',{},t),el('span',{class:'num'},`${pc(L)} 已進主關卡，全長約 ${km(all(L))}`)),bar(KS.map(k=>[k,sum(L,k)])));
-  return [rate('全部道路',S.segs),rate('主要道路',M),rate('建築之間的小路',N.segs),
+  const RW=r=>el('div',{class:'road'},el('button',{onclick:()=>go('r',r.segs[0].id,r)},el('b',{},r.name),el('span',{},r.sum)),strip(r));
+  return [rate('全部道路',S.segs),rate('校內主要道路',M),rate('建築之間的小路',N.segs),rate('環台大的馬路',OS),
     el('div',{class:'lg',style:'display:grid;color:var(--ink);font-size:15px;gap:6px;margin:14px 0'},KS.map(k=>el('span',{style:'gap:10px'},sw(k),RS[k],el('b',{class:'num',style:'margin-left:auto;font-weight:600'},km(sum(S.segs,k)))))),
-    el('h2',{class:'sec'},'主要道路'),
-    ...R.map(r=>el('div',{class:'road'},el('button',{onclick:()=>go('r',r.segs[0].id,r)},el('b',{},r.name),el('span',{},r.sum)),strip(r))),
+    el('h2',{class:'sec'},'校內主要道路'),...R.map(RW),
+    el('h2',{class:'sec'},'環台大的馬路'),el('p',{class:'note'},'校園外圍的四條大馬路，連同外側第一排建築另外精做。還沒做好的路，地圖上的寬度是概略值。'),...O.map(RW),
     el('h2',{class:'sec'},'建築之間的小路'),el('p',{class:'note'},'系館之間的巷道、步道和中庭鋪面，照主要道路的標準一區一區做。校總區切成 35 區，長度是用 OpenStreetMap 估的。'),
     laneList(),
     el('p',{class:'note'},'校總區以外的小路尚未盤點：水源校區、長興街宿舍、癌醫一帶、畜牧場、園藝分場、昆蟲館。'),
     el('h2',{class:'sec'},'每條路做到哪一步'),DOTS(),
     el('table',{class:'mx'},el('thead',{},el('tr',{},el('th',{scope:'col'},el('span',{class:'sr'},'道路')),S.steps.map(s=>el('th',{scope:'col'},s.replace('街道裝飾','裝飾').replace('街景比對','比對').replace('草地鋪面','草地').replace('進主關卡','關卡').replace('人行道','人行'))))),
-      el('tbody',{},R.map(r=>el('tr',{},el('th',{scope:'row'},r.name.replace('、新體前廣場','等')),r.st.map(v=>el('td',{},el('i',{class:'st s'+v}),el('span',{class:'sr'},['還沒','進行中','完成'][v]))))))),
-    el('p',{class:'note',style:'margin-top:10px'},'路寬依 OpenStreetMap，不沿用舊地圖。最後一步是把路與建築之間的白色地面換成草地和泥土。')];
+      el('tbody',{},A.map(r=>el('tr',{},el('th',{scope:'row'},r.name.replace('、新體前廣場','等')),r.st.map(v=>el('td',{},el('i',{class:'st s'+v}),el('span',{class:'sr'},['還沒','進行中','完成'][v]))))))),
+    el('p',{class:'note',style:'margin-top:10px'},'校內路寬依 OpenStreetMap，環台大的馬路依 2025 航照和地形圖。最後一步是把路與建築之間的白色地面換成草地和泥土。')];
 }
 function tabZ(){
   const g=['house','mass','wip','none'].filter(k=>S.zones.some(z=>z.s===k));
@@ -372,7 +378,7 @@ function tabT(){ return [el('h2',{class:'sec'},'大事記'),el('p',{class:'note'
 /* 搜尋 */
 $('#q').addEventListener('input',e=>{ const q=e.target.value.trim().toLowerCase(); if(!q) return showTab(tab);
   const hit=s=>String(s||'').toLowerCase().includes(q);
-  const b=B.filter(x=>hit(x.n)||hit(x.id)||hit(x.dp)), r=S.roads.filter(x=>hit(x.name)&&!x.lane), z=S.zones.filter(x=>hit(x.name)), n=roadById.get('N').segs.filter(x=>hit(x.name)||hit(x.id)||q==='小路');
+  const b=B.filter(x=>hit((x.cp||'')+x.n)||hit(x.id)||hit(x.dp)), r=S.roads.filter(x=>hit(x.name)&&!x.lane), z=S.zones.filter(x=>hit(x.name)), n=roadById.get('N').segs.filter(x=>hit(x.name)||hit(x.id)||q==='小路');
   list.replaceChildren(el('div',{class:'list',style:'border:0;margin-top:0;padding:0'},b.map(rowB),r.map(x=>el('button',{onclick:()=>go('r',x.segs[0].id,x)},sw(segState(x.segs[0])),el('span',{},x.name),el('em',{},'道路'))),n.map(x=>el('button',{onclick:()=>go('r',x.id)},sw(segState(x)),el('span',{},x.name),el('em',{},'小路'))),z.map(x=>el('button',{onclick:()=>go('z',x.id)},sw(ZS[x.s][0]),el('span',{},x.name),el('em',{},'校外')))),
     !b.length&&!r.length&&!z.length&&!n.length&&el('p',{class:'note'},'找不到。可以試試系館簡稱或建築代號，例如「總圖」、ACL。')||'');
 });
@@ -401,7 +407,7 @@ function open(t,id,first){
   map&&map.select(t,id,roadPick,first); if(!first) $('#dhead h2').focus({preventScroll:true});
 }
 function detB(id){
-  const b=byId.get(id), k=b.st; head(b.n,k,b.rv?'精修完成，等著進 UE（UE 裡還是舊版）':ST[k][0]);
+  const b=byId.get(id), k=b.st; if(tab==='b'&&!inC(b)&&!$('#q').value){ camp=b.cp||''; showTab('b'); } head(b.cp?`${b.cp}${b.n}`:b.n,k,b.rv?'精修完成，等著進 UE（UE 裡還是舊版）':ST[k][0]);
   const s=b.s, prog=b.rv?5:{none:0,ref:0,model:1,export:2,built:4,done:5}[s];
   const step=[['收資料',s==='ref'?'進行中':'',s==='ref'?'now':prog>0?'on':''],['建模',D(b.m)||'',s==='model'?'now':prog>1?'on':s==='ref'||!prog?'':'on'],['匯出',b.ex.length?D(b.ex[0][1]):'',prog>=2?'on':''],['進 UE',D(b.u),prog>=4?'on':''],['精修',s==='built'?(b.q?'待確認':'未精修'):D(b.rv||b.r),prog>=5?'on':s==='built'?'q':'']];
   if(prog>=2&&!b.ex.length) step[2][1]='';
@@ -427,8 +433,8 @@ function detN(s){ const k=segState(s); head(s.name,k,'小路 '+s.id+'，'+RS[k])
 function detR(id){
   if(segById.get(id).road==='N') return detN(segById.get(id));
   const s=segById.get(id), r=roadById.get(s.road), whole=roadPick===r; const k=segState(s);
-  head(whole||r.segs.length===1?r.name:`${r.name} ${s.id}`,s.todo?'none':k,s.todo?'這一段還沒開始':r.sum);
-  const st=s.todo&&!whole?r.st.map(()=>0):r.st, i=r.segs.indexOf(s);
+  head(whole||r.segs.length===1?r.name:`${r.name} ${s.id}`,s.todo?'none':k,s.todo&&!whole?'這一段還沒開始':s.st&&!whole?'這一段'+RS[k]:r.sum);
+  const st=whole?r.st:s.todo?r.st.map(()=>0):s.st||r.st, i=r.segs.indexOf(s);
   const sp=new Map(); for(const q of whole?r.segs:[s]) for(const [n,c] of q.sp) sp.set(n,(sp.get(n)||0)+c); const SP=[...sp].sort((a,b)=>b[1]-a[1]), tn=SP.reduce((a,x)=>a+x[1],0);
   $('#dbody').replaceChildren(...[shot(r.img,r.cap,r.name),
     r.segs.length>1&&el('h2',{class:'sec',style:'margin-top:16px'},whole?`整條路分成 ${r.segs.length} 段`:`第 ${i+1} 段，共 ${r.segs.length} 段`), r.segs.length>1&&strip(r),
@@ -605,7 +611,7 @@ function makeMap(THREE,G,CT,TR){
   cv.addEventListener('wheel',e=>{ e.preventDefault(); goal=null; const p=pos(e); if(e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX)) zoomAt(Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?18:1)))*(e.ctrlKey?.012:.0028)),...p); },{passive:false});
   cv.addEventListener('dblclick',e=>{ const g=groundAt(...pos(e)); if(g&&!sel.type) fly({x:g.x,z:g.z,d:v.d*.5}); });
   cv.addEventListener('pointerleave',hideTip);
-  let hq=0; function hover(x,y){ if(hq) return; hq=requestAnimationFrame(()=>{ hq=0; const h=hit(x,y); cv.classList.toggle('hit',!!h); if(!h) return hideTip(); if(h[0]==='b'){ const b=byId.get(h[1]); showTip(x,y,b.n,ST[b._k][0]); } else if(h[0]==='r'){ const s=segById.get(h[1]), r=roadById.get(s.road); r.lane?showTip(x,y,s.name,'小路，'+RS[segState(s)]):showTip(x,y,r.segs.length>1?`${r.name} ${s.id}`:r.name,s.todo?'還沒開始':r.sum); } else { const z=zoneById.get(h[1]); showTip(x,y,z.name,ZS[z.s][1]); } }); }
+  let hq=0; function hover(x,y){ if(hq) return; hq=requestAnimationFrame(()=>{ hq=0; const h=hit(x,y); cv.classList.toggle('hit',!!h); if(!h) return hideTip(); if(h[0]==='b'){ const b=byId.get(h[1]); showTip(x,y,(b.cp||'')+b.n,ST[b._k][0]); } else if(h[0]==='r'){ const s=segById.get(h[1]), r=roadById.get(s.road); r.lane?showTip(x,y,s.name,'小路，'+RS[segState(s)]):showTip(x,y,r.segs.length>1?`${r.name} ${s.id}`:r.name,s.todo?'還沒開始':s.st?RS[segState(s)]:r.sum); } else { const z=zoneById.get(h[1]); showTip(x,y,z.name,ZS[z.s][1]); } }); }
   cv.addEventListener('keydown',e=>{ const s=v.d*.06, m={ArrowUp:[0,-s],ArrowDown:[0,s],ArrowLeft:[-s,0],ArrowRight:[s,0]}[e.key]; if(m){ v.x+=m[0]*Math.cos(v.yaw)+m[1]*Math.sin(v.yaw); v.z+=-m[0]*Math.sin(v.yaw)+m[1]*Math.cos(v.yaw); } else if(e.key==='+'||e.key==='=') v.d*=.85; else if(e.key==='-') v.d*=1.18; else if(e.key==='q') v.yaw-=.12; else if(e.key==='e') v.yaw+=.12; else return; e.preventDefault(); goal=null; clampV(v); dirty=true; });
   const topB=()=>{ const t=(goal?goal.b.p:v.p)>1.5; $('#bt span').textContent=t?'斜視':'俯視'; };
   $('#bt').onclick=()=>{ fly({p:v.p>1.5?HOME().p:1.5707}); topB(); }; $('#bh').onclick=()=>{ fly(HOME()); topB(); }; $('#bn').onclick=()=>fly({yaw:0}); topB();
@@ -615,10 +621,11 @@ function makeMap(THREE,G,CT,TR){
   function labels(){ const k=Math.min(devicePixelRatio||1,2); g2.setTransform(k,0,0,k,0,0); g2.clearRect(0,0,W,H); const used=[]; if(!lay.name&&!sel.type) return; const fam=NF(), px=H/(2*Math.tan(14*Math.PI/180))/v.d;
     g2.lineJoin='round'; g2.textAlign='center'; g2.textBaseline='middle';
     const put=(p,t,sz,must,col)=>{ tmp.copy(p).project(cam); if(tmp.z>1) return; const x=(tmp.x+1)*W/2,y=(1-tmp.y)*H/2; if(x<-20||y<-20||x>W+20||y>H+20) return; g2.font=`700 ${sz}px ${fam}`; const w=g2.measureText(t).width/2+5,h=sz*.72; if(!must&&used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<u[3]+h)) return; used.push([x,y,w,h]); g2.strokeStyle=P.halo; g2.lineWidth=must?6:4.500; g2.strokeText(t,x,y); g2.fillStyle=col||P.ink; g2.fillText(t,x,y); };
-    if(sel.type==='b'){ const n=names.find(n=>n.b.id===sel.id); put(n.p,n.b.n,19,true); } if(sel.type==='z'){ const z=zoneById.get(sel.id); put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,19,true,P.zone); } if(sel.type==='r'){ const s=segById.get(sel.id),r=roadById.get(s.road); put(new THREE.Vector3(s.c[0],2,-s.c[1]),r.lane?`小路 ${s.id}`:r.segs.length>1&&roadPick!==r?`${r.name} ${s.id}`:r.name,18,true); }
+    if(sel.type==='b'){ const n=names.find(n=>n.b.id===sel.id); put(n.p,(n.b.cp||'')+n.b.n,19,true); } if(sel.type==='z'){ const z=zoneById.get(sel.id); put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,19,true,P.zone); } if(sel.type==='r'){ const s=segById.get(sel.id),r=roadById.get(s.road); put(new THREE.Vector3(s.c[0],2,-s.c[1]),r.lane?`小路 ${s.id}`:r.segs.length>1&&roadPick!==r?`${r.name} ${s.id}`:r.name,18,true); }
     if(!lay.name) return;
     if(lay.zone) for(const z of S.zones) put(new THREE.Vector3(z.c[0],10,-z.c[1]),z.name,15,false,P.zone);
     for(const n of rn) if(!(sel.type==='r'&&segById.get(sel.id).road===n.r.id)&&(px>.3||n.r.st[0])) put(n.p,n.r.name,15,false);
+    if(!lay.zone&&px<(mob.matches?.62:.5)) put(new THREE.Vector3(225,30,385),'台灣科技大學',15,false);
     for(const n of names.sort((a,b)=>b.w-a.w)){ if(n.w*px<(mob.matches?26:24)) break; if(off.has(n.b._k)) continue; put(n.p,n.b.n.replace(/（.*?）/g,''),n.w*px>90?16:14,false); } }
   /* 迴圈 */
   const E=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -637,7 +644,7 @@ function makeMap(THREE,G,CT,TR){
   new ResizeObserver(size).observe(stage); document.fonts?.load(`700 16px "LXGW WenKai TC"`,'台大校園圖書館').then(()=>{dirty=true;}); document.fonts?.addEventListener('loadingdone',()=>{dirty=true;});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();}); cv.addEventListener('webglcontextrestored',()=>{shk='';recolor();});
   size(); ox=ox1; oy=oy1; recolor(); requestAnimationFrame(frame);
-  return {recolor,select,inset,zones:()=>fly({x:-420,z:10,d:mob.matches?4600:3300}),debug:{v,S,hit,fly,TRI:()=>R.info.render}};
+  return {recolor,select,inset,campus:c=>fly(c?{x:225,z:375,d:mob.matches?1900:1250}:HOME()),zones:()=>fly({x:-420,z:10,d:mob.matches?4600:3300}),debug:{v,S,hit,fly,TRI:()=>R.info.render}};
 }
 
 </script>
