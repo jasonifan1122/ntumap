@@ -339,7 +339,7 @@ function tabB(){
   const fill=()=>{ const L=B.filter(b=>inC(b)&&!off.has(stateAt(b))).sort((a,b)=>last(b).localeCompare(last(a))||b.area-a.area);
     ul.replaceChildren(...L.map(rowB)); };
   fill();
-  return [seg,bar(n),key,el('p',{class:'note'},camp?'12/23 開始，照台大校園的標準一棟一棟做，先做臨路的建築。校內道路、操場、圍牆、校門和樹的第一版已經做好，在「道路」分頁可以看。':'點狀態可以在地圖上隱藏或顯示。11/20 以前做的建築都算未精修，之後有對照照片重新修正的才算精修過。'),ul];
+  return [seg,bar(n),key,el('p',{class:'note'},camp?'照台大校園的標準一棟一棟做，12/23 一天內全部做好，等著晚上匯入 UE。校內道路、操場、圍牆、校門和樹也做好了，在「道路」分頁可以看。':'點狀態可以在地圖上隱藏或顯示。11/20 以前做的建築都算未精修，之後有對照照片重新修正的才算精修過。'),ul];
 }
 const last=b=>[b.rv,b.r,b.u,b.m].filter(Boolean).sort().at(-1)||'';
 function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'aria-current':String(sel.type==='b'&&sel.id===b.id),onclick:()=>go('b',b.id)},sw(k),el('span',{},b.cp&&$('#q').value?`${b.cp}${b.n}`:b.n),el('em',{class:'num'},last(b)?D(last(b)):'')); }
@@ -375,7 +375,7 @@ function tabZ(){
     ...g.flatMap(k=>[el('h2',{class:'sec'},ZS[k][1]),el('div',{class:'list',style:'margin-top:0;border:0;padding:0'},S.zones.filter(z=>z.s===k).map(z=>el('button',{'data-k':'z:'+z.id,'aria-current':String(sel.type==='z'&&sel.id===z.id),onclick:()=>go('z',z.id)},sw(ZS[k][0]),el('span',{},z.name),el('em',{class:'num'},z.n?`約 ${z.n} 棟`:'')))) ])];
 }
 function count(id){ return id==='car'?S.cars.length+' 台':id==='tree'?S.trees.length+' 種':id==='prop'?S.props.length+' 件':''; }
-function tabM(){ return [...S.more.map(m=>el('button',{class:'item',onclick:()=>go('m',m.id)},el('span',{},[count(m.id),m.s].filter(Boolean).join('，')),el('b',{},m.t),el('p',{},m.d))),el('h2',{class:'sec'},'資料與圖片來源'),el('p',{class:'note'},'建築外框：臺大校園圖資、© OpenStreetMap 貢獻者。樹木位置：臺大校園樹木資料。實景對照：© Google 街景服務、Google 地球，以及網路公開照片，著作權屬原作者。樹木貼圖取自 iNaturalist 的 CC0、CC BY 照片。模型與 UE 畫面為本專案製作。')]; }
+function tabM(){ return [...S.more.map(m=>el('button',{class:'item',onclick:()=>go('m',m.id)},el('span',{},[count(m.id),m.s].filter(Boolean).join('，')),el('b',{},m.t),el('p',{},m.d))),el('h2',{class:'sec'},'資料與圖片來源'),el('p',{class:'note'},'建築外框：臺大校園圖資、© OpenStreetMap 貢獻者。樹木資料來源：台大校園樹木地圖，著作權屬台大。實景對照：© Google 街景服務、Google 地球，以及網路公開照片，著作權屬原作者。樹木貼圖取自 iNaturalist 的 CC0、CC BY 照片。模型與 UE 畫面為本專案製作。')]; }
 function tabT(){ return [el('h2',{class:'sec'},'大事記'),el('p',{class:'note'},'點日期，地圖會變成那一天的樣子。'),el('ol',{class:'hist pick'},[...S.log].reverse().map(([d,t,k])=>el('li',{style:'display:block'},el('button',{onclick:()=>{setT(di(d)); if(mob.matches) snap('side',.5);}},el('time',{class:'num'},D(d)),k?el('b',{},t):el('span',{},t)))))]; }
 
 /* 搜尋 */
@@ -458,7 +458,7 @@ function sprite(L,sh,src,t,w){ const cols=sh.cols; return el('div',{class:'sprit
   el('i',{style:`aspect-ratio:${sh.w}/${sh.h};background-image:url(${src});background-size:${cols*100}% ${sh.rows*100}%;background-position:${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(sh.rows-1)*100}%`}),o.n))); }
 function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)];
   if(id==='car') L.push(el('div',{class:'cars'},S.cars.map((c,i)=>el('button',{onclick:()=>big(S.cars.map(x=>[x.f[0],x.n,`改自 ${x.id}。${x.d}`]),i)},el('i',{style:`background-image:url(${c.f[0]})`}),el('b',{},c.n),el('span',{},c.d)))));
-  if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。`),sprite(S.trees,S.treeSheet,'img/trees.jpg',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
+  if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。學校登記已伐除或重複的 ${fmt(S.treecut[0]+S.treecut[1])} 棵已從地圖拿掉，其中 ${fmt(S.treecut[0])} 棵還種在主關卡裡，晚上一起清掉。`),el('p',{class:'note',style:'margin-top:8px'},'樹木資料來源：台大校園樹木地圖，著作權屬台大'),sprite(S.trees,S.treeSheet,'img/trees.jpg',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
   if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
   if(id==='perf') L.push(fps());
   $('#dbody').replaceChildren(...L); }
