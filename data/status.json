@@ -14363,7 +14363,7 @@ true
 "w":192,
 "h":128,
 "cols":10,
-"rows":12
+"rows":13
 },
 "propSheet":{
 "w":144,
@@ -14376,9 +14376,9 @@ true
 "id":"Paperbark",
 "n":"白千層",
 "d":"Melaleuca quinquenervia",
-"h":10.9,
-"w":5.9,
-"t":11437,
+"h":11.0,
+"w":6.0,
+"t":14453,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14391,9 +14391,9 @@ true
 "id":"GoldenRain",
 "n":"臺灣欒樹",
 "d":"Koelreuteria elegans",
-"h":8.3,
-"w":6.2,
-"t":10370,
+"h":8.4,
+"w":6.3,
+"t":13606,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14407,8 +14407,8 @@ true
 "n":"正榕",
 "d":"Ficus microcarpa",
 "h":8.8,
-"w":7.8,
-"t":17120,
+"w":7.9,
+"t":19707,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14421,9 +14421,9 @@ true
 "id":"TaiwanCherry",
 "n":"山櫻花",
 "d":"Prunus campanulata",
-"h":4.8,
+"h":4.7,
 "w":4.6,
-"t":9563,
+"t":12515,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14438,7 +14438,7 @@ true
 "d":"Ficus benjamina",
 "h":10.0,
 "w":7.2,
-"t":15362,
+"t":18241,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14481,9 +14481,9 @@ true
 "id":"JavaPlum",
 "n":"肯氏蒲桃",
 "d":"Syzygium cumini",
-"h":10.4,
-"w":9.5,
-"t":17151,
+"h":10.5,
+"w":9.4,
+"t":17163,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14511,9 +14511,9 @@ true
 "id":"BishopWood",
 "n":"茄冬",
 "d":"Bischofia javanica",
-"h":7.8,
+"h":7.9,
 "w":5.8,
-"t":11752,
+"t":14472,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14526,8 +14526,8 @@ true
 "id":"KingPalm",
 "n":"亞歷山大椰子",
 "d":"Archontophoenix alexandrae",
-"h":10.4,
-"w":3.8,
+"h":10.6,
+"w":4.0,
 "t":7678,
 "f":[
 "img/tree-0.jpg",
@@ -14541,9 +14541,9 @@ true
 "id":"Alstonia",
 "n":"黑板樹",
 "d":"Alstonia scholaris",
-"h":13.8,
+"h":13.9,
 "w":7.4,
-"t":12542,
+"t":15534,
 "f":[
 "img/tree-0.jpg",
 760,
@@ -14557,8 +14557,8 @@ true
 "n":"楓香",
 "d":"Liquidambar formosana",
 "h":10.8,
-"w":5.3,
-"t":12096,
+"w":5.2,
+"t":15096,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14571,9 +14571,9 @@ true
 "id":"MadagascarAlmond",
 "n":"小葉欖仁",
 "d":"Terminalia neotaliala",
-"h":11.3,
+"h":11.4,
 "w":6.4,
-"t":16400,
+"t":18984,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14586,9 +14586,9 @@ true
 "id":"Camphor",
 "n":"樟樹",
 "d":"Cinnamomum camphora",
-"h":10.0,
+"h":10.1,
 "w":6.5,
-"t":13531,
+"t":17482,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14616,9 +14616,9 @@ true
 "id":"DragonJuniper",
 "n":"龍柏",
 "d":"Juniperus chinensis 'Kaizuka'",
-"h":5.1,
+"h":5.2,
 "w":2.9,
-"t":14413,
+"t":15097,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14633,7 +14633,7 @@ true
 "d":"Eucalyptus robusta",
 "h":10.2,
 "w":8.1,
-"t":13155,
+"t":15755,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14646,9 +14646,9 @@ true
 "id":"RoyalPalm",
 "n":"大王椰子",
 "d":"Roystonea regia",
-"h":15.5,
-"w":6.1,
-"t":13378,
+"h":16.6,
+"w":6.8,
+"t":12290,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14692,8 +14692,8 @@ true
 "n":"桂花",
 "d":"Osmanthus fragrans",
 "h":2.9,
-"w":2.9,
-"t":6433,
+"w":3.0,
+"t":8433,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14707,8 +14707,8 @@ true
 "n":"黃椰子",
 "d":"Dypsis lutescens",
 "h":5.8,
-"w":4.3,
-"t":25999,
+"w":4.2,
+"t":16207,
 "f":[
 "img/tree-1.jpg",
 760,
@@ -14738,7 +14738,7 @@ true
 "d":"Chionanthus retusus",
 "h":5.4,
 "w":3.8,
-"t":8491,
+"t":11491,
 "f":[
 "img/tree-2.jpg",
 760,
@@ -14858,7 +14858,7 @@ true
 "d":"Mangifera indica",
 "h":7.7,
 "w":5.3,
-"t":10704,
+"t":13428,
 "f":[
 "img/tree-2.jpg",
 760,
@@ -14903,7 +14903,7 @@ true
 "d":"Camellia japonica",
 "h":3.4,
 "w":2.7,
-"t":7050,
+"t":9434,
 "f":[
 "img/tree-2.jpg",
 760,
@@ -14916,9 +14916,9 @@ true
 "id":"Mahogany",
 "n":"大葉桃花心木",
 "d":"Swietenia macrophylla",
-"h":10.4,
-"w":6.5,
-"t":11613,
+"h":10.6,
+"w":6.6,
+"t":14265,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -14932,8 +14932,8 @@ true
 "n":"構樹",
 "d":"Broussonetia papyrifera",
 "h":7.6,
-"w":4.7,
-"t":8201,
+"w":4.8,
+"t":10933,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -14946,9 +14946,9 @@ true
 "id":"GriffithAsh",
 "n":"光臘樹",
 "d":"Fraxinus griffithii",
-"h":7.8,
+"h":7.9,
 "w":4.7,
-"t":10264,
+"t":12872,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -14961,9 +14961,9 @@ true
 "id":"WhiteChampaca",
 "n":"白玉蘭",
 "d":"Magnolia × alba",
-"h":6.7,
-"w":4.6,
-"t":7636,
+"h":6.8,
+"w":4.7,
+"t":10244,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -14993,7 +14993,7 @@ true
 "d":"Macaranga tanarius",
 "h":7.0,
 "w":5.8,
-"t":8906,
+"t":11802,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -15051,9 +15051,9 @@ true
 "id":"MoneyTree",
 "n":"馬拉巴栗",
 "d":"Pachira glabra",
-"h":6.3,
+"h":6.4,
 "w":3.8,
-"t":5561,
+"t":7449,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -15068,7 +15068,7 @@ true
 "d":"Cassia fistula",
 "h":8.9,
 "w":5.2,
-"t":9151,
+"t":12243,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -15081,9 +15081,9 @@ true
 "id":"BuddhistPine",
 "n":"羅漢松",
 "d":"Podocarpus macrophyllus",
-"h":5.7,
+"h":5.6,
 "w":3.6,
-"t":9577,
+"t":12849,
 "f":[
 "img/tree-3.jpg",
 760,
@@ -15096,9 +15096,9 @@ true
 "id":"Garcinia",
 "n":"福木",
 "d":"Garcinia subelliptica",
-"h":6.1,
-"w":2.7,
-"t":9102,
+"h":6.2,
+"w":2.8,
+"t":12134,
 "f":[
 "img/tree-4.jpg",
 760,
@@ -15111,9 +15111,9 @@ true
 "id":"Nageia",
 "n":"竹柏",
 "d":"Nageia nagi",
-"h":7.1,
-"w":2.8,
-"t":9278,
+"h":7.2,
+"w":2.9,
+"t":12606,
 "f":[
 "img/tree-4.jpg",
 760,
@@ -15201,9 +15201,9 @@ true
 "id":"BetelPalm",
 "n":"檳榔",
 "d":"Areca catechu",
-"h":10.2,
-"w":3.0,
-"t":2946,
+"h":10.3,
+"w":3.1,
+"t":3186,
 "f":[
 "img/tree-4.jpg",
 760,
@@ -15247,8 +15247,8 @@ true
 "n":"桑樹",
 "d":"Morus australis",
 "h":5.8,
-"w":4.3,
-"t":7028,
+"w":4.4,
+"t":9364,
 "f":[
 "img/tree-4.jpg",
 760,
@@ -15276,9 +15276,9 @@ true
 "id":"Michelia",
 "n":"烏心石",
 "d":"Magnolia compressa (Michelia compressa)",
-"h":8.3,
-"w":4.6,
-"t":10668,
+"h":8.2,
+"w":4.7,
+"t":13308,
 "f":[
 "img/tree-5.jpg",
 760,
@@ -15321,9 +15321,9 @@ true
 "id":"Croton",
 "n":"變葉木",
 "d":"Codiaeum variegatum",
-"h":2.4,
+"h":2.5,
 "w":2.1,
-"t":3676,
+"t":4984,
 "f":[
 "img/tree-5.jpg",
 760,
@@ -15501,9 +15501,9 @@ true
 "id":"DatePalm",
 "n":"羅比親王海棗",
 "d":"Phoenix roebelenii",
-"h":3.8,
-"w":3.0,
-"t":1656,
+"h":4.1,
+"w":2.8,
+"t":8888,
 "f":[
 "img/tree-6.jpg",
 760,
@@ -15576,9 +15576,9 @@ true
 "id":"Cinnamon",
 "n":"錫蘭肉桂",
 "d":"Cinnamomum verum",
-"h":6.2,
+"h":6.3,
 "w":4.4,
-"t":8724,
+"t":11712,
 "f":[
 "img/tree-6.jpg",
 760,
@@ -15847,8 +15847,8 @@ true
 "n":"酒瓶椰子",
 "d":"Hyophorbe lagenicaulis",
 "h":3.7,
-"w":3.0,
-"t":4048,
+"w":3.1,
+"t":4432,
 "f":[
 "img/tree-8.jpg",
 760,
@@ -16140,6 +16140,111 @@ true
 507,
 0,
 1521
+]
+},
+{
+"id":"Trema",
+"n":"山黃麻",
+"d":"Trema orientale",
+"h":9.2,
+"w":6.8,
+"t":8206,
+"f":[
+"img/tree-9.jpg",
+760,
+507,
+760,
+1521
+]
+},
+{
+"id":"BananaShrub",
+"n":"含笑花",
+"d":"Magnolia figo",
+"h":2.8,
+"w":2.4,
+"t":7253,
+"f":[
+"img/tree-9.jpg",
+760,
+507,
+1520,
+1521
+]
+},
+{
+"id":"Avocado",
+"n":"酪梨",
+"d":"Persea americana",
+"h":6.0,
+"w":4.4,
+"t":6300,
+"f":[
+"img/tree-10.jpg",
+760,
+507,
+0,
+0
+]
+},
+{
+"id":"SepticFig",
+"n":"稜果榕",
+"d":"Ficus septica",
+"h":6.0,
+"w":4.5,
+"t":5419,
+"f":[
+"img/tree-10.jpg",
+760,
+507,
+760,
+0
+]
+},
+{
+"id":"RoseApple",
+"n":"蒲桃",
+"d":"Syzygium jambos",
+"h":7.0,
+"w":4.6,
+"t":7636,
+"f":[
+"img/tree-10.jpg",
+760,
+507,
+1520,
+0
+]
+},
+{
+"id":"HappyTree",
+"n":"喜樹",
+"d":"Camptotheca acuminata",
+"h":9.2,
+"w":4.6,
+"t":8231,
+"f":[
+"img/tree-10.jpg",
+760,
+507,
+0,
+507
+]
+},
+{
+"id":"Lebbeck",
+"n":"大葉合歡",
+"d":"Albizia lebbeck",
+"h":9.3,
+"w":7.4,
+"t":13615,
+"f":[
+"img/tree-10.jpg",
+760,
+507,
+760,
+507
 ]
 }
 ],
