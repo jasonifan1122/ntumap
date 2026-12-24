@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="8aaff170a1c5"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="a813309387a2"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=e044d0d8f3',319],['data/buildings.json?v=53a5926d59',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=135856b30c',587],['data/trees.json?v=e42ad6fef6',89]];
+const LD=[['data/status.json?v=d27e4e12db',319],['data/buildings.json?v=db803fc917',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=135856b30c',587],['data/trees.json?v=d98579076b',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -363,7 +363,8 @@ function rowB(b){ const k=stateAt(b); return el('button',{'data-k':'b:'+b.id,'ar
 const segName=(s,r)=>r.nt?s.nm:`${s.nm||r.name} ${s.id}`;
 function stepsDone(r){ return r.st.filter(v=>v===2).length; }
 const DOTS=()=>el('div',{class:'lg'},[['s2','完成'],['s1','進行中'],['','還沒']].map(([c,t])=>el('span',{},el('i',{class:'st '+c}),t)));
-function strip(r){ return el('div',{class:'strip'},r.segs.map(s=>el('button',{style:css(segState(s))+`;flex:${s.len||s.area/50}`,'aria-label':`${segName(s,r)}${s.len?`，${s.len} 公尺`:''}`,title:s.len?`${s.id}　${s.len} 公尺`:s.nm,'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)}))); }
+const kin=(r,s)=>r.ring===2?r.segs.filter(q=>q.nm===s.nm):r.segs; // 校外的大馬路：同一條路的各段
+function strip(r,L=r.segs){ return el('div',{class:'strip'},L.map(s=>el('button',{style:css(segState(s))+`;flex:${s.len||s.area/50}`,'aria-label':`${segName(s,r)}${s.len?`，${s.len} 公尺`:''}`,title:s.len?`${s.id}　${s.len} 公尺`:s.nm,'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)}))); }
 function laneRow(s){ const k=segState(s); return el('button',{'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)},sw(k),el('span',{},s.name),el('em',{class:'num'},k==='none'?km(s.len):RS[k].replace('模型完成，',''))); }
 const laneList=()=>el('div',{class:'list',style:'margin-top:8px;border:0;padding:0'},[...roadById.get('N').segs].sort((a,b)=>(segState(a)==='none')-(segState(b)==='none')).map(laneRow));
 function tabR(){
@@ -375,7 +376,7 @@ function tabR(){
     el('div',{class:'lg',style:'display:grid;color:var(--ink);font-size:15px;gap:6px;margin:14px 0'},KS.map(k=>el('span',{style:'gap:10px'},sw(k),RS[k],el('b',{class:'num',style:'margin-left:auto;font-weight:600'},km(sum(S.segs,k)))))),
     el('h2',{class:'sec'},'校內主要道路'),...R.map(RW),
     el('h2',{class:'sec'},'環台大的馬路'),el('p',{class:'note'},'校園外圍的四條大馬路，連同外側第一排建築另外精做。'),...O.map(RW),
-    el('h2',{class:'sec'},'校外的大馬路'),el('p',{class:'note'},'從環台大的馬路再往外，整張地圖的道路一批一批精做，兩旁的房子維持粗模。長度是每段兩端的距離。'),...E.map(RW),
+    el('h2',{class:'sec'},'校外的大馬路'),el('p',{class:'note'},'從環台大的馬路再往外，整張地圖的道路一批一批精做，兩旁的房子維持粗模。長度是每段兩端的距離。'),...E.flatMap(r=>[...new Set(r.segs.map(s=>s.nm))].map(n=>{ const L=r.segs.filter(s=>s.nm===n); return el('div',{class:'road'},el('button',{onclick:()=>go('r',L[0].id)},el('b',{},n),el('span',{},`${L.length} 段，約 ${km(L.reduce((a,s)=>a+s.len,0))}`)),strip(r,L)); })),
     el('h2',{class:'sec'},'台科大校內地面'),el('p',{class:'note'},'校內道路、廣場、操場和球場、草坪、圍牆、校門和樹，分成 10 區。這裡用區數計算，沒有算進上面的公里數。'),...NT.map(RW),
     el('div',{class:'list',style:'margin-top:8px;border:0;padding:0'},NT.flatMap(r=>r.segs).map(s=>el('button',{'data-k':'r:'+s.id,'aria-current':String(sel.type==='r'&&sel.id===s.id),onclick:()=>go('r',s.id)},sw(segState(s)),el('span',{},s.nm),el('em',{class:'num'},RS[segState(s)].replace('模型完成，',''))))),
     el('h2',{class:'sec'},'建築之間的小路'),el('p',{class:'note'},'系館之間的巷道、步道和中庭鋪面，照主要道路的標準一區一區做。地圖上顏色較淡，才不會蓋過建築。校總區切成 35 區，外面的宿舍區 10 區，長度是用 OpenStreetMap 估的。'),
@@ -455,10 +456,10 @@ function detR(id){
   if(segById.get(id).road==='N') return detN(segById.get(id));
   const s=segById.get(id), r=roadById.get(s.road), whole=roadPick===r; const k=segState(s);
   head(whole||r.segs.length===1?r.name:segName(s,r),s.todo?'none':k,s.todo&&!whole?'這一段還沒開始':s.st&&!whole?'這一段'+RS[k]:r.sum);
-  const st=whole?r.st:s.todo?r.st.map(()=>0):s.st||r.st, i=r.segs.indexOf(s);
+  const st=whole?r.st:s.todo?r.st.map(()=>0):s.st||r.st, K=whole?r.segs:kin(r,s), i=K.indexOf(s);
   const sp=new Map(); for(const q of whole?r.segs:[s]) for(const [n,c] of q.sp) sp.set(n,(sp.get(n)||0)+c); const SP=[...sp].sort((a,b)=>b[1]-a[1]), tn=SP.reduce((a,x)=>a+x[1],0);
   $('#dbody').replaceChildren(...[whole||!(s.img||s.ir)?shot(r.img,r.cap,r.name):(q=>shot(q.img,q.cap,q.nm))(s.img?s:segById.get(s.ir)),
-    r.segs.length>1&&el('h2',{class:'sec',style:'margin-top:16px'},whole?`整條路分成 ${r.segs.length} 段`:`第 ${i+1} 段，共 ${r.segs.length} 段`), r.segs.length>1&&strip(r),
+    K.length>1&&el('h2',{class:'sec',style:'margin-top:16px'},whole?`整條路分成 ${K.length} 段`:`第 ${i+1} 段，共 ${K.length} 段`), K.length>1&&strip(r,K),
     el('h2',{class:'sec'},'做到哪一步'),
     el('ul',{class:'hist'},r.st.map((v,j)=>el('li',{style:'grid-template-columns:18px 1fr auto;align-items:center'},el('i',{class:'st s'+st[j]}),el('span',{},S.steps[j]),el('span',{style:'color:var(--ink2)'},['還沒','進行中','完成'][st[j]])))),
     todo(r.todo),
