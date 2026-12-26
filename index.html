@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="0f235db63083"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="62c690ba0d6a"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=29ed371ab7',319],['data/buildings.json?v=6c78902fdc',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=4e63fa8445',587],['data/trees.json?v=18d70de0de',89]];
+const LD=[['data/status.json?v=ff170602ff',319],['data/buildings.json?v=8998935147',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=4e63fa8445',587],['data/trees.json?v=18d70de0de',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
