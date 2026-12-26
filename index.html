@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="1aefab963f70"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="ea9c0850c1fc"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -268,7 +268,7 @@ const DAY0=Date.UTC(2026,9,1), di=s=>Math.round((Date.UTC(2026,+s.slice(0,2)-1,+
 /* ── 狀態 ── */
 const ST={done:['已進 UE，精修過','s-done'],built:['已進 UE，未精修','s-built'],export:['做好了，等著進 UE','s-export'],wip:['製作中','s-wip'],none:['還沒開始','s-none']};
 const SK=Object.keys(ST);
-const ZS={house:['export','成品做好，正分批進 UE'],mass:['wip','第一版建好，還要和實景比對'],wip:['wip','第一版建模中'],none:['none','還沒開始']};
+const ZS={house:['built','已進 UE 主關卡'],mass:['wip','第一版建好，還要和實景比對'],wip:['wip','第一版建模中'],none:['none','還沒開始']};
 const RS={done:'已在主關卡裡',export:'模型完成，等著進主關卡',wip:'製作中',none:'未開始'};
 const km=n=>n>=1000?`${(n/1000).toFixed(1)} 公里`:`${fmt(n)} 公尺`;
 const css=k=>`--c:var(--${ST[k][1]})`+(k==='none'?';--e:var(--s-edge)':'');
@@ -287,7 +287,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=30eb5b1af5',319],['data/buildings.json?v=7aaaad902f',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=4e63fa8445',587],['data/trees.json?v=18d70de0de',89]];
+const LD=[['data/status.json?v=7b2cdc65e3',319],['data/buildings.json?v=e61bf12ea8',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=635eb7e273',587],['data/trees.json?v=18d70de0de',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -390,7 +390,7 @@ function tabR(){
 function tabZ(){
   const g=['house','mass','wip','none'].filter(k=>S.zones.some(z=>z.s===k));
   return [bar(g.map(k=>[ZS[k][0],S.zones.filter(z=>z.s===k).length])),
-    el('p',{class:'note'},'校外建築分區製作，地圖上的方框就是分區。整張地圖切成 49 格，其中 3 格完全在校園裡，不用另外做。目前還沒有任何一區放進 UE。'),
+    el('p',{class:'note'},'校外建築分區製作，地圖上的方框就是分區。整張地圖切成 49 格，其中 3 格完全在校園裡，不用另外做。校外街區 12/26 23:31 全部擺進 UE 主關卡。'),
     ...g.flatMap(k=>[el('h2',{class:'sec'},ZS[k][1]),el('div',{class:'list',style:'margin-top:0;border:0;padding:0'},S.zones.filter(z=>z.s===k).map(z=>el('button',{'data-k':'z:'+z.id,'aria-current':String(sel.type==='z'&&sel.id===z.id),onclick:()=>go('z',z.id)},sw(ZS[k][0]),el('span',{},z.name),el('em',{class:'num'},z.n?`約 ${z.n} 棟`:'')))) ])];
 }
 function count(id){ return id==='car'?S.cars.length+' 台':id==='tree'?S.trees.length+' 種':id==='prop'?S.props.length+' 件':''; }
@@ -468,7 +468,7 @@ function detR(id){
     r.ev.length&&el('h2',{class:'sec'},'製作紀錄'),r.ev.length&&hist(r.ev)].filter(Boolean)); mark();
 }
 function detZ(id){ const z=zoneById.get(id), [k,t]=ZS[z.s]; head(z.name,k,t);
-  const st={house:[1,1,1,0],mass:[1,1,0,0],wip:[1,0,0,0],none:[0,0,0,0]}[z.s];
+  const st={house:[1,1,1,1],mass:[1,1,0,0],wip:[1,0,0,0],none:[0,0,0,0]}[z.s];
   $('#dbody').replaceChildren(...[shot(z.img,z.cap||'Google 地球和模型同角度對照',z.name),
     el('ol',{class:'track'},['地形','建築量體','街屋外觀','進 UE'].map((n,i)=>el('li',{class:st[i]?'on':''},n))),
     el('p',{style:'margin-top:14px'},z.note+'。'),
