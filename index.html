@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="ac09592fb57c"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="a28aa497bb8a"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -159,6 +159,18 @@ figcaption{color:var(--ink2);font-size:13px;margin:6px 0 0}
 .cars i{display:block;aspect-ratio:8/5;border-radius:6px;background:var(--raise) top/cover no-repeat;margin-bottom:5px}
 .cars b{display:block;font-size:14px;font-weight:600}
 .cars span{color:var(--ink2)}
+/* 每台車改到哪裡 */
+.wn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.wn button{background:var(--raise);border-radius:8px;padding:9px 4px 8px;text-align:center;min-height:60px}
+.wn b{display:block;font-size:22px;font-weight:600;line-height:1.2} .wn span{font-size:13px;color:var(--ink2)}
+.wn [aria-pressed=true]{background:var(--ink);color:var(--surface)} .wn [aria-pressed=true] span{color:inherit}
+.wl{list-style:none} .wl>li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 12px;padding:14px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+.wl>li:first-child{border-top:0;padding-top:6px}
+.wl h3{font-size:15px;font-weight:600;line-height:1.35}
+.wi{aspect-ratio:8/5;width:112px;border-radius:6px;background:var(--raise) top/cover no-repeat}
+.wr{color:var(--ink2);font-size:13px} .wl .track,.wl .shot,.wc{grid-column:1/-1} .wl .track{margin:12px 0 0} .wl .shot{margin-top:12px;max-height:none} .wc{margin-top:5px}
+.wt{display:inline-block;margin:4px 0;padding:1px 8px;border-radius:5px;font-size:13px;box-shadow:inset 0 0 0 1px var(--s-edge)}
+.wt.f{background:var(--s-export);color:#fff;box-shadow:none} .wt.m{box-shadow:inset 0 0 0 1.5px var(--s-export)}
 
 /* ── 地圖上的按鈕 ── */
 #tools{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
@@ -287,7 +299,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=6425f281cf',319],['data/buildings.json?v=2b941bdd58',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=635eb7e273',587],['data/trees.json?v=18d70de0de',89]];
+const LD=[['data/status.json?v=49fd210af5',319],['data/buildings.json?v=2b941bdd58',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=635eb7e273',587],['data/trees.json?v=18d70de0de',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -475,7 +487,15 @@ function detZ(id){ const z=zoneById.get(id), [k,t]=ZS[z.s]; head(z.name,k,t);
     facts([['建築',z.n?`約 ${z.n} 棟`:''],['範圍',`${Math.round(z.r[2]-z.r[0])} × ${Math.round(z.r[3]-z.r[1])} 公尺`],['分區代號',z.id]])].filter(Boolean)); }
 function sprite(L,sh,src,t,w){ const cols=sh.cols; return el('div',{class:'sprites',style:`grid-template-columns:repeat(auto-fill,minmax(${w}px,1fr))`},L.map((o,i)=>el('button',{onclick:()=>big(L.map(x=>[x.f,x.n,t(x)]),i)},
   el('i',{style:`aspect-ratio:${sh.w}/${sh.h};background-image:url(${src});background-size:${cols*100}% ${sh.rows*100}%;background-position:${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(sh.rows-1)*100}%`}),o.n))); }
-function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)]; if(m.img) L.push(shot(m.img,m.cap,m.t));
+const WK={live:'已上線',wait:'等上線',todo:'還沒改',keep:'保留原樣'}, WS=['外觀','放進遊戲','檢查','上線']; let wF='';
+function wcars(){ const box=el('div',{}), pic=c=>c.f||S.cars.find(x=>x.id===c.id)?.f, draw=()=>box.replaceChildren(
+    el('div',{class:'wn'},Object.entries(WK).map(([k,t])=>el('button',{'aria-pressed':String(wF===k),onclick:()=>{ wF=wF===k?'':k; draw(); }},el('b',{class:'num'},S.wcars.filter(c=>c.st===k).length),el('span',{},t)))),
+    ...Object.entries(WK).filter(([k])=>!wF||wF===k).flatMap(([k,t])=>{ const L=S.wcars.filter(c=>c.st===k); return [el('h2',{class:'sec'},`${t}，${L.length} 台`),el('ul',{class:'wl'},L.map(c=>{ const p=pic(c), all=[...(p?[[p[0],c.n,c.d]]:[]),...c.x.map(x=>[x.f[0],c.n,x.t])], f=c.x[0];
+      return el('li',{},el('button',{class:'wi','aria-label':`${c.n}，看大圖`,onclick:()=>big(all,0),style:p?`background-image:url(${p[0]})`:''}),
+        el('div',{},el('h3',{},c.n),c.real&&el('p',{class:'wr'},c.real),c.lic&&el('span',{class:'wt'+(c.lic==='沒版權'?' f':c.lic==='有版權'?'':' m')},c.lic),el('p',{},c.d+'。'),c.nx&&el('p',{class:'wr'},c.nx+'。')),
+        k==='wait'&&el('ol',{class:'track'},WS.map((n,i)=>el('li',{class:i<c.k?'on':i===c.k?'now':''},n))),
+        f&&el('button',{class:'shot',onclick:()=>big(all,p?1:0)},el('img',{src:f.f[0],width:f.f[1],height:f.f[2],alt:`${c.n}，${f.t}`})),f&&el('p',{class:'wr wc'},f.t+(all.length>2?`，還有 ${all.length-2} 張`:''))); }))]; })); draw(); return box; }
+function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)]; if(m.pv) L.push(el('p',{class:'note',style:'margin-top:8px'},m.pv)); if(id==='carstat') L.push(wcars()); if(m.img) L.push(shot(m.img,m.cap,m.t));
   if(id==='car') L.push(el('div',{class:'cars'},S.cars.map((c,i)=>el('button',{onclick:()=>big(S.cars.map(x=>[x.f[0],x.n,`改自 ${x.id}。${x.d}`]),i)},el('i',{style:`background-image:url(${c.f[0]})`}),el('b',{},c.n),el('span',{},c.d)))));
   if(id==='tree') L.push(el('p',{class:'note',style:'margin-top:8px'},`${fmt(planted[0])} 棵已經種在主關卡裡，${fmt(planted[1])} 棵隨新路段等著進關卡。學校登記已伐除或重複的 ${fmt(S.treecut[0]+S.treecut[1])} 棵已從地圖拿掉，其中 ${fmt(S.treecut[0])} 棵還種在主關卡裡，晚上一起清掉。`),el('p',{class:'note',style:'margin-top:8px'},'樹木資料來源：台大校園樹木地圖，著作權屬台大'),sprite(S.trees,S.treeSheet,'img/trees.jpg?v=41a071938c',x=>`${x.d}，高 ${x.h} 公尺，冠幅 ${x.w} 公尺，${fmt(x.t)} 面`,104));
   if(id==='prop') L.push(sprite(S.props,S.propSheet,'img/props.jpg?v=1a307c805d',x=>`高 ${x.h} 公尺，${fmt(x.t)} 面`,88));
