@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台大校園開發地圖</title>
-<meta name="site-version" content="fb3d1fa7578b"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
+<meta name="site-version" content="828c0b4363e7"><meta name="description" content="台大校園 3D 建模專案的開發進度地圖，可以點每一棟建築、每一段道路看做到哪裡。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -299,7 +299,7 @@ function stateAt(b){
 function segState(s){ if(T<TMAX||s.todo) return 'none'; const v=s.st||roadById.get(s.road).st; return v[5]===2?'done':v[0]===2?'export':v[0]===1?'wip':'none'; }
 
 /* ── 載入 ── */
-const LD=[['data/status.json?v=286e6ad857',319],['data/buildings.json?v=2b941bdd58',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=635eb7e273',587],['data/trees.json?v=18d70de0de',89]];
+const LD=[['data/status.json?v=e2ebbba4bd',319],['data/buildings.json?v=2b941bdd58',123],['data/ground.json?v=aa92385117',403],['data/city.json?v=635eb7e273',587],['data/trees.json?v=18d70de0de',89]];
 let got=0; const tot=LD.reduce((a,b)=>a+b[1],0)*1024;
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw new Error(u+' '+r.status);
@@ -492,7 +492,7 @@ function wcars(){ const box=el('div',{}), pic=c=>c.f||S.cars.find(x=>x.id===c.id
     el('div',{class:'wn'},Object.entries(WK).filter(([k])=>S.wcars.some(c=>c.st===k)).map(([k,t])=>el('button',{'aria-pressed':String(wF===k),onclick:()=>{ wF=wF===k?'':k; draw(); }},el('b',{class:'num'},S.wcars.filter(c=>c.st===k).length),el('span',{},t)))),
     ...Object.entries(WK).filter(([k])=>(!wF||wF===k)&&S.wcars.some(c=>c.st===k)).flatMap(([k,t])=>{ const L=S.wcars.filter(c=>c.st===k); return [el('h2',{class:'sec'},`${t}，${L.length} 台`),el('ul',{class:'wl'},L.map(c=>{ const p=pic(c), all=[...(p?[[p[0],c.n,c.d]]:[]),...c.x.map(x=>[x.f[0],c.n,x.t])], f=c.x[0];
       return el('li',{},el('button',{class:'wi','aria-label':`${c.n}，看大圖`,onclick:()=>big(all,0),style:p?`background-image:url(${p[0]})`:''}),
-        el('div',{},el('h3',{},c.n),c.real&&el('p',{class:'wr'},c.real),c.lic&&el('span',{class:'wt'+(c.lic==='沒版權'?' f':c.lic==='有版權'?'':' m')},c.lic),el('p',{},c.d+'。'),c.nx&&el('p',{class:'wr'},c.nx+'。')),
+        el('div',{},el('h3',{},c.n),c.real&&el('p',{class:'wr'},c.real),c.lic&&el('span',{class:'wt'+(c.lk||'')},c.lic),el('p',{},c.d+'。'),c.nx&&el('p',{class:'wr'},c.nx+'。')),
         (k==='wait'||k==='wip')&&el('ol',{class:'track'},WS.map((n,i)=>el('li',{class:i<c.k?'on':i===c.k?'now':''},n))),
         f&&el('button',{class:'shot',onclick:()=>big(all,p?1:0)},el('img',{src:f.f[0],width:f.f[1],height:f.f[2],alt:`${c.n}，${f.t}`})),f&&el('p',{class:'wr wc'},f.t+(all.length>2?`，還有 ${all.length-2} 張`:''))); }))]; })); draw(); return box; }
 function detM(id){ const m=S.more.find(x=>x.id===id); head(m.t,'',m.s); const L=[el('p',{},m.d)]; if(m.pv) L.push(el('p',{class:'note',style:'margin-top:8px'},m.pv)); if(id==='carstat') L.push(wcars()); if(m.img) L.push(shot(m.img,m.cap,m.t));
